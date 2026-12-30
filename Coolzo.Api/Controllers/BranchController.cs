@@ -58,7 +58,13 @@ public sealed class BranchController : ApiControllerBase
             searchTerm,
             isActive,
             cancellationToken);
-        var response = await Task.WhenAll(records.Select(record => MapAsync(record, cancellationToken)));
+        // One record at a time: a database context cannot run two queries at once.
+        var response = new List<BranchResponse>();
+
+        foreach (var record in records)
+        {
+            response.Add(await MapAsync(record, cancellationToken));
+        }
 
         return Success((IReadOnlyCollection<BranchResponse>)response);
     }
@@ -151,19 +157,14 @@ public sealed class BranchController : ApiControllerBase
                 .FirstOrDefaultAsync(cancellationToken) ?? managerName;
         }
 
-        var technicianCount = await _dbContext.Users
+        // Users have no branch column, so the count comes from the technician records.
+        var technicianCount = await _dbContext.Technicians
             .AsNoTracking()
-            .Where(user =>
-                !user.IsDeleted &&
-                user.IsActive &&
-                user.BranchId == branchId &&
-                user.UserRoles.Any(userRole =>
-                    !userRole.IsDeleted &&
-                    userRole.Role != null &&
-                    userRole.Role.IsActive &&
-                    !userRole.Role.IsDeleted &&
-                    (userRole.Role.RoleName == RoleNames.Technician || userRole.Role.RoleName == RoleNames.Helper)))
-            .CountAsync(cancellationToken);
+            .CountAsync(technician =>
+                !technician.IsDeleted &&
+                technician.IsActive &&
+                technician.BranchId == branchId,
+                cancellationToken);
         var serviceRequestCount = await _dbContext.ServiceRequests
             .AsNoTracking()
             .CountAsync(serviceRequest =>

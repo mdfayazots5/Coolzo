@@ -27,7 +27,7 @@ public sealed class ReportController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<FinanceDashboardKpiResponse>>> GetFinanceDashboardAsync(
         CancellationToken cancellationToken)
     {
-        var revenue = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, "monthly", null), cancellationToken);
+        var revenue = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, "month", null), cancellationToken);
         var receivables = await _sender.Send(new GetAccountsReceivableDashboardQuery(), cancellationToken);
         var now = DateTime.UtcNow;
 
@@ -59,7 +59,14 @@ public sealed class ReportController : ApiControllerBase
         [FromQuery] string? breakdown,
         CancellationToken cancellationToken)
     {
-        var trendBy = string.IsNullOrWhiteSpace(period) ? "monthly" : period;
+        // The admin app asks for daily, weekly or monthly; the report rule uses day, week or month.
+        var trendBy = period?.Trim().ToLowerInvariant() switch
+        {
+            "daily" => "day",
+            "weekly" => "week",
+            null or "" or "monthly" => "month",
+            _ => period
+        };
         var revenue = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, trendBy, null), cancellationToken);
 
         if (string.Equals(breakdown, "serviceType", StringComparison.OrdinalIgnoreCase))
@@ -86,7 +93,7 @@ public sealed class ReportController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<IReadOnlyCollection<FinanceCollectionEfficiencyResponse>>>> GetCollectionEfficiencyAsync(
         CancellationToken cancellationToken)
     {
-        var revenue = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, "monthly", null), cancellationToken);
+        var revenue = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, "month", null), cancellationToken);
         var receivables = await _sender.Send(new GetAccountsReceivableDashboardQuery(), cancellationToken);
         var totalRevenue = revenue.TotalRevenue <= 0 ? 1m : revenue.TotalRevenue;
         var collectionRate = Math.Round((revenue.PaidRevenue / totalRevenue) * 100m, 2);

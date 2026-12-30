@@ -47,21 +47,27 @@ public sealed class GetFieldMyJobsQueryHandler : IRequestHandler<GetFieldMyJobsQ
     public async Task<IReadOnlyCollection<TechnicianJobListItemResponse>> Handle(GetFieldMyJobsQuery request, CancellationToken cancellationToken)
     {
         var technician = await _technicianJobAccessService.GetCurrentTechnicianAsync(cancellationToken);
-        var slotDate = DateOnly.FromDateTime(_currentDateTime.UtcNow);
-        var jobs = await _serviceRequestRepository.SearchAssignedJobsAsync(
+        // Every job still open for the technician: upcoming ones, and ones left unfinished on an earlier day.
+        var assignedJobs = await _serviceRequestRepository.SearchAssignedJobsAsync(
             technician.TechnicianId,
             currentStatus: null,
-            slotDate,
+            slotDate: null,
             pageNumber: 1,
-            pageSize: 100,
+            pageSize: 200,
             cancellationToken);
+        var jobs = assignedJobs
+            .Where(job => job.CurrentStatus != ServiceRequestStatus.SubmittedForClosure
+                && job.CurrentStatus != ServiceRequestStatus.Cancelled)
+            .ToArray();
 
-        var items = await Task.WhenAll(
-            jobs.Select(async job =>
-            {
-                var (lifecycleType, lifecycleLabel) = await _technicianJobLifecycleResolver.ResolveAsync(job.ServiceRequestId, cancellationToken);
-                return TechnicianJobResponseMapper.ToListItem(job, lifecycleType, lifecycleLabel);
-            }));
+        // One query at a time: a database context cannot run two at once.
+        var items = new List<TechnicianJobListItemResponse>();
+
+        foreach (var job in jobs)
+        {
+            var (lifecycleType, lifecycleLabel) = await _technicianJobLifecycleResolver.ResolveAsync(job.ServiceRequestId, cancellationToken);
+            items.Add(TechnicianJobResponseMapper.ToListItem(job, lifecycleType, lifecycleLabel));
+        }
 
         return items;
     }
@@ -96,12 +102,14 @@ public sealed class GetFieldJobHistoryQueryHandler : IRequestHandler<GetFieldJob
             pageSize: 200,
             cancellationToken);
 
-        var items = await Task.WhenAll(
-            jobs.Select(async job =>
-            {
-                var (lifecycleType, lifecycleLabel) = await _technicianJobLifecycleResolver.ResolveAsync(job.ServiceRequestId, cancellationToken);
-                return TechnicianJobResponseMapper.ToListItem(job, lifecycleType, lifecycleLabel);
-            }));
+        // One query at a time: a database context cannot run two at once.
+        var items = new List<TechnicianJobListItemResponse>();
+
+        foreach (var job in jobs)
+        {
+            var (lifecycleType, lifecycleLabel) = await _technicianJobLifecycleResolver.ResolveAsync(job.ServiceRequestId, cancellationToken);
+            items.Add(TechnicianJobResponseMapper.ToListItem(job, lifecycleType, lifecycleLabel));
+        }
 
         return items;
     }
@@ -469,7 +477,8 @@ public sealed class SaveFieldJobProgressCommandValidator : AbstractValidator<Sav
     public SaveFieldJobProgressCommandValidator()
     {
         RuleFor(request => request.ServiceRequestId).GreaterThan(0);
-        RuleFor(request => request.Items).NotEmpty();
+        // Empty is allowed for a service that has no checklist; the handler refuses it otherwise.
+        RuleFor(request => request.Items).NotNull();
         RuleFor(request => request.Remarks).MaximumLength(512);
         RuleForEach(request => request.Items).SetValidator(new FieldWorkflowChecklistItemValidator());
     }
@@ -537,6 +546,11 @@ public sealed class SaveFieldJobProgressCommandHandler : IRequestHandler<SaveFie
         var checklistMasters = serviceId > 0
             ? await _fieldLookupRepository.GetChecklistByServiceIdAsync(serviceId, cancellationToken)
             : Array.Empty<ServiceChecklistMaster>();
+        if (request.Items.Count == 0 && checklistMasters.Count > 0)
+        {
+            throw new AppException(ErrorCodes.ValidationFailure, "Checklist responses are required for this service.", 400);
+        }
+
         var masterLookup = checklistMasters.ToDictionary(master => master.ServiceChecklistMasterId);
         var jobCard = _jobCardFactory.EnsureCreated(serviceRequest);
         var now = _currentDateTime.UtcNow;

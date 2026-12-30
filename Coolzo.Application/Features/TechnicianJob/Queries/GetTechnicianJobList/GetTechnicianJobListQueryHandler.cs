@@ -39,12 +39,14 @@ public sealed class GetTechnicianJobListQueryHandler : IRequestHandler<GetTechni
             request.SlotDate,
             cancellationToken);
 
-        var items = await Task.WhenAll(
-            jobs.Select(async job =>
-            {
-                var (lifecycleType, lifecycleLabel) = await _technicianJobLifecycleResolver.ResolveAsync(job.ServiceRequestId, cancellationToken);
-                return TechnicianJobResponseMapper.ToListItem(job, lifecycleType, lifecycleLabel);
-            }));
+        // One query at a time: a database context cannot run two at once.
+        var items = new List<TechnicianJobListItemResponse>();
+
+        foreach (var job in jobs)
+        {
+            var (lifecycleType, lifecycleLabel) = await _technicianJobLifecycleResolver.ResolveAsync(job.ServiceRequestId, cancellationToken);
+            items.Add(TechnicianJobResponseMapper.ToListItem(job, lifecycleType, lifecycleLabel));
+        }
 
         return new PagedResult<TechnicianJobListItemResponse>(
             items,

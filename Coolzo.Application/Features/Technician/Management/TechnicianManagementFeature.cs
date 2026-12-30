@@ -134,8 +134,10 @@ public sealed class CreateTechnicianProfileCommandHandler : IRequestHandler<Crea
     private readonly IGapPhaseERepository _gapPhaseERepository;
     private readonly ITechnicianRepository _technicianRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IUserRepository _userRepository;
 
     public CreateTechnicianProfileCommandHandler(
+        IUserRepository userRepository,
         ITechnicianRepository technicianRepository,
         IGapPhaseERepository gapPhaseERepository,
         TechnicianOnboardingEligibilityService eligibilityService,
@@ -144,6 +146,7 @@ public sealed class CreateTechnicianProfileCommandHandler : IRequestHandler<Crea
         ICurrentDateTime currentDateTime,
         ICurrentUserContext currentUserContext)
     {
+        _userRepository = userRepository;
         _technicianRepository = technicianRepository;
         _gapPhaseERepository = gapPhaseERepository;
         _eligibilityService = eligibilityService;
@@ -176,6 +179,7 @@ public sealed class CreateTechnicianProfileCommandHandler : IRequestHandler<Crea
             EmailAddress = request.EmailAddress?.Trim() ?? string.Empty,
             BaseZoneId = request.BaseZoneId,
             MaxDailyAssignments = request.MaxDailyAssignments,
+            UserId = await FindLoginUserIdAsync(request.EmailAddress, cancellationToken),
             IsActive = false,
             CreatedBy = actor,
             DateCreated = now,
@@ -204,6 +208,26 @@ public sealed class CreateTechnicianProfileCommandHandler : IRequestHandler<Crea
             _gapPhaseERepository,
             _eligibilityService,
             cancellationToken);
+    }
+
+    // Links the profile to the staff login with the same email, so that person can use the field screens.
+    private async Task<long?> FindLoginUserIdAsync(string? emailAddress, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(emailAddress))
+        {
+            return null;
+        }
+
+        var user = await _userRepository.GetByUserNameOrEmailAsync(emailAddress.Trim(), cancellationToken);
+        var isTechnician = user is not null && user.IsActive && user.UserRoles.Any(userRole =>
+            !userRole.IsDeleted && userRole.Role?.RoleName == Coolzo.Shared.Constants.RoleNames.Technician);
+
+        if (!isTechnician || await _technicianRepository.GetByUserIdAsync(user!.UserId, cancellationToken) is not null)
+        {
+            return null;
+        }
+
+        return user.UserId;
     }
 }
 
