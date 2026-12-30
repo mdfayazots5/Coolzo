@@ -1196,6 +1196,9 @@ public sealed class CreateMyCustomerReviewCommandHandler : IRequestHandler<Creat
             Rating = request.Rating,
             Comment = request.Comment.Trim(),
             IsActive = true,
+            // Staff publish a review from Support > Feedback before it shows on the website.
+            IsPublished = false,
+            DisplayOnWeb = false,
             CreatedBy = CustomerAppAccess.ResolveActor(_currentUserContext),
             DateCreated = _currentDateTime.UtcNow,
             IPAddress = CustomerAppAccess.ResolveIpAddress(_currentUserContext)

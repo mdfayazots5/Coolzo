@@ -131,6 +131,9 @@ public sealed class CustomerReviewConfiguration : IEntityTypeConfiguration<Custo
             .HasConstraintName("FK_tblCustomerReview_CustomerId_tblCustomer_CustomerId");
         builder.HasIndex(entity => new { entity.ServiceId, entity.IsActive, entity.DateCreated }).HasDatabaseName("IDX_tblCustomerReview_ServiceId_IsActive_DateCreated");
         builder.ConfigureAuditColumns();
+        // New reviews are saved unpublished. Without the sentinel EF would drop "false" and the column default would publish them.
+        builder.Property(entity => entity.IsPublished).HasSentinel(true);
+        builder.Property(entity => entity.DisplayOnWeb).HasSentinel(true);
     }
 }
 
