@@ -1823,8 +1823,8 @@ internal static class SchedulingSupport
                     day,
                     dayNames[day],
                     businessHour.IsClosed,
-                    businessHour.StartTimeLocal?.ToString("HH\\:mm", CultureInfo.InvariantCulture),
-                    businessHour.EndTimeLocal?.ToString("HH\\:mm", CultureInfo.InvariantCulture),
+                    businessHour.StartTimeLocal?.ToString("hh\\:mm", CultureInfo.InvariantCulture),
+                    businessHour.EndTimeLocal?.ToString("hh\\:mm", CultureInfo.InvariantCulture),
                     null,
                     null));
                 continue;
