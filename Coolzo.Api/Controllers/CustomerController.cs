@@ -25,7 +25,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = PermissionNames.UserRead)]
+    [Authorize(Policy = PermissionNames.CustomerRead)]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<CustomerAdminListItemResponse>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<PagedResult<CustomerAdminListItemResponse>>>> GetCustomersAsync(
         [FromQuery] string? searchTerm,
@@ -39,7 +39,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = PermissionNames.UserCreate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerAccountResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerAccountResponse>>> CreateAsync(
         [FromBody] CreateCustomerAccountRequest request,
@@ -53,7 +53,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpGet("{customerId:long}")]
-    [Authorize(Policy = PermissionNames.UserRead)]
+    [Authorize(Policy = PermissionNames.CustomerRead)]
     [ProducesResponseType(typeof(ApiResponse<CustomerAdminDetailResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerAdminDetailResponse>>> GetByIdAsync(
         [FromRoute] long customerId,
@@ -65,7 +65,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPut("{customerId:long}")]
-    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerAdminDetailResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerAdminDetailResponse>>> UpdateAsync(
         [FromRoute] long customerId,
@@ -80,7 +80,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpGet("{customerId:long}/addresses")]
-    [Authorize(Policy = PermissionNames.UserRead)]
+    [Authorize(Policy = PermissionNames.CustomerRead)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyCollection<CustomerAddressResponse>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<IReadOnlyCollection<CustomerAddressResponse>>>> GetAddressesAsync(
         [FromRoute] long customerId,
@@ -92,7 +92,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPost("{customerId:long}/addresses")]
-    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerAddressResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerAddressResponse>>> CreateAddressAsync(
         [FromRoute] long customerId,
@@ -120,7 +120,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPut("{customerId:long}/addresses/{addressId:long}")]
-    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerAddressResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerAddressResponse>>> UpdateAddressAsync(
         [FromRoute] long customerId,
@@ -150,7 +150,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpGet("{customerId:long}/equipment")]
-    [Authorize(Policy = PermissionNames.UserRead)]
+    [Authorize(Policy = PermissionNames.CustomerRead)]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyCollection<CustomerEquipmentResponse>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<IReadOnlyCollection<CustomerEquipmentResponse>>>> GetEquipmentAsync(
         [FromRoute] long customerId,
@@ -162,7 +162,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPost("{customerId:long}/equipment")]
-    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerEquipmentResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerEquipmentResponse>>> CreateEquipmentAsync(
         [FromRoute] long customerId,
@@ -186,7 +186,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPut("{customerId:long}/equipment/{equipmentId:long}")]
-    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerEquipmentResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerEquipmentResponse>>> UpdateEquipmentAsync(
         [FromRoute] long customerId,
@@ -212,7 +212,7 @@ public sealed class CustomerController : ApiControllerBase
     }
 
     [HttpPost("{customerId:long}/notes")]
-    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [Authorize(Policy = PermissionNames.CustomerManage)]
     [ProducesResponseType(typeof(ApiResponse<CustomerNoteResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CustomerNoteResponse>>> CreateNoteAsync(
         [FromRoute] long customerId,

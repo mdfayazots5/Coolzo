@@ -1,3 +1,5 @@
+using Coolzo.Shared.Constants;
+using Coolzo.Application.Features.Warranty.Queries.ListWarrantyRecords;
 using Coolzo.Application.Features.Warranty.Commands.CreateWarrantyClaim;
 using Coolzo.Application.Features.Warranty.Queries.GetWarrantyByInvoice;
 using Coolzo.Contracts.Common;
@@ -29,6 +31,17 @@ public sealed class WarrantyController : ApiControllerBase
         var response = await _sender.Send(new CreateWarrantyClaimCommand(request.InvoiceId, request.ClaimRemarks), cancellationToken);
 
         return Success(response, "Warranty claim created successfully.");
+    }
+
+    [Authorize(Policy = PermissionNames.WarrantyRead)]
+    [HttpGet("records")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyCollection<WarrantyRecordResponse>>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<IReadOnlyCollection<WarrantyRecordResponse>>>> GetRecordsAsync(
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(new ListWarrantyRecordsQuery(), cancellationToken);
+
+        return Success(response);
     }
 
     [HttpGet("invoice/{invoiceId:long}")]

@@ -85,6 +85,17 @@ public sealed class AmcRepository : IAmcRepository
             .FirstOrDefaultAsync(entity => entity.JobCardId == jobCardId, cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<long>> ListRecentInvoiceIdsAsync(int take, CancellationToken cancellationToken)
+    {
+        return await _dbContext.InvoiceHeaders
+            .AsNoTracking()
+            .Where(entity => !entity.IsDeleted)
+            .OrderByDescending(entity => entity.InvoiceDateUtc)
+            .Select(entity => entity.InvoiceHeaderId)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<InvoiceHeader?> GetInvoiceByIdAsync(long invoiceId, CancellationToken cancellationToken)
     {
         return BuildInvoiceQuery(asNoTracking: true)

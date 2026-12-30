@@ -24,6 +24,8 @@ public interface IAmcRepository
 
     Task<JobCard?> GetJobCardByIdAsync(long jobCardId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyCollection<long>> ListRecentInvoiceIdsAsync(int take, CancellationToken cancellationToken);
+
     Task<InvoiceHeader?> GetInvoiceByIdAsync(long invoiceId, CancellationToken cancellationToken);
 
     Task AddCustomerAmcAsync(CustomerAmc customerAmc, CancellationToken cancellationToken);

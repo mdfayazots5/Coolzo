@@ -205,6 +205,14 @@ internal static class PermissionModuleMatrixMapper
                 }
 
                 break;
+            case "customer":
+                Add(matrix, "customers", "view");
+                if (verb.Equals("manage", StringComparison.OrdinalIgnoreCase))
+                {
+                    Add(matrix, "customers", "create", "edit");
+                }
+
+                break;
             case "support":
                 Add(matrix, "support", "view");
                 if (verb.Equals("manage", StringComparison.OrdinalIgnoreCase))

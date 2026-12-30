@@ -61,6 +61,8 @@ public static class PermissionNames
     public const string JobConsumptionCreate = "jobConsumption.create";
     public const string SupportRead = "support.read";
     public const string SupportManage = "support.manage";
+    public const string CustomerRead = "customer.read";
+    public const string CustomerManage = "customer.manage";
 
     public static IReadOnlyCollection<string> All =>
     [
@@ -122,6 +124,8 @@ public static class PermissionNames
         JobConsumptionRead,
         JobConsumptionCreate,
         SupportRead,
-        SupportManage
+        SupportManage,
+        CustomerRead,
+        CustomerManage
     ];
 }
