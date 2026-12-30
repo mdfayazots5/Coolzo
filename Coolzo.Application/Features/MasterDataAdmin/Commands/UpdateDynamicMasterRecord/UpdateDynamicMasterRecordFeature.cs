@@ -63,6 +63,8 @@ public sealed class UpdateDynamicMasterRecordCommandHandler : IRequestHandler<Up
 
     public async Task<DynamicMasterRecordResponse> Handle(UpdateDynamicMasterRecordCommand request, CancellationToken cancellationToken)
     {
+        await ZoneRecordRules.EnsureValidAsync(request.MasterType, request.MasterValue, _adminConfigurationRepository, cancellationToken);
+
         var entity = await _adminConfigurationRepository.GetDynamicMasterRecordByIdAsync(request.DynamicMasterRecordId, cancellationToken)
             ?? throw new AppException(ErrorCodes.NotFound, "The requested dynamic master record could not be found.", 404);
 

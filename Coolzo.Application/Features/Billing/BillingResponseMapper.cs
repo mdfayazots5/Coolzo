@@ -129,7 +129,8 @@ internal static class BillingResponseMapper
                 .OrderBy(history => history.StatusDateUtc)
                 .ThenBy(history => history.BillingStatusHistoryId)
                 .Select(ToBillingStatusHistoryResponse)
-                .ToArray());
+                .ToArray(),
+            booking?.BookingReference ?? string.Empty);
     }
 
     public static PaymentTransactionResponse ToPaymentTransactionResponse(PaymentTransaction paymentTransaction)

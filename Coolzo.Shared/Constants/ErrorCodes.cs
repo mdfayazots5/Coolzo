@@ -12,6 +12,7 @@ public static class ErrorCodes
     public const string InvalidLookupType = "invalid_lookup_type";
     public const string UnexpectedError = "unexpected_error";
     public const string InvalidCredentials = "invalid_credentials";
+    public const string TooManyAttempts = "too_many_attempts";
     public const string InvalidRefreshToken = "invalid_refresh_token";
     public const string BookingAccessDenied = "booking_access_denied";
     public const string InvalidMasterSelection = "invalid_master_selection";

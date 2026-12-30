@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Amazon.Runtime;
 using Amazon.S3;
@@ -77,6 +78,23 @@ public static class InfrastructureServiceCollectionExtensions
                     ValidAudience = jwtOptions.Audience,
                     IssuerSigningKey = new SymmetricSecurityKey(signingKey),
                     ClockSkew = TimeSpan.FromMinutes(1)
+                };
+                options.Events = new JwtBearerEvents
+                {
+                    // a signed token is not enough: the user must still be active and the session not ended
+                    OnTokenValidated = async context =>
+                    {
+                        var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier)
+                            ?? context.Principal?.FindFirstValue("sub");
+                        var tokenId = context.Principal?.FindFirstValue("jti") ?? string.Empty;
+                        var sessions = context.HttpContext.RequestServices.GetRequiredService<IUserSessionRepository>();
+
+                        if (!long.TryParse(userId, out var id) ||
+                            !await sessions.IsAccessAllowedAsync(id, tokenId, context.HttpContext.RequestAborted))
+                        {
+                            context.Fail("The session has ended.");
+                        }
+                    }
                 };
             });
 

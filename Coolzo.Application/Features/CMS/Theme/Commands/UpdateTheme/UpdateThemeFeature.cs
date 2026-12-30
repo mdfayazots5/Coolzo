@@ -17,6 +17,14 @@ public sealed class UpdateThemeCommandValidator : AbstractValidator<UpdateThemeC
     public UpdateThemeCommandValidator()
     {
         RuleFor(request => request.Tokens).NotEmpty();
+        RuleForEach(request => request.Tokens)
+            .Must(token => !token.Key.StartsWith("theme.color.", StringComparison.Ordinal) ||
+                string.IsNullOrEmpty(token.Value) ||
+                System.Text.RegularExpressions.Regex.IsMatch(token.Value, "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"))
+            .WithMessage("Colours must be written like #1B2A4A.");
+        RuleForEach(request => request.Tokens)
+            .Must(token => (token.Value?.Length ?? 0) <= 512)
+            .WithMessage("Theme values can be up to 512 characters.");
     }
 }
 

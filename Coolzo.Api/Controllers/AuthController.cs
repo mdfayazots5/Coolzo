@@ -67,7 +67,7 @@ public sealed class AuthController : ApiControllerBase
     [ProducesResponseType(typeof(ApiResponse<AuthTokenResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<AuthTokenResponse>>> RefreshAsync([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
     {
-        var response = await _sender.Send(new RefreshTokenCommand(request.AccessToken, request.RefreshToken), cancellationToken);
+        var response = await _sender.Send(new RefreshTokenCommand(request.AccessToken ?? string.Empty, request.RefreshToken), cancellationToken);
 
         return Success(response, "Token refreshed successfully.");
     }
@@ -115,7 +115,7 @@ public sealed class AuthController : ApiControllerBase
         [FromBody] RefreshTokenRequest request,
         CancellationToken cancellationToken)
     {
-        var response = await _sender.Send(new RefreshTokenCommand(request.AccessToken, request.RefreshToken), cancellationToken);
+        var response = await _sender.Send(new RefreshTokenCommand(request.AccessToken ?? string.Empty, request.RefreshToken), cancellationToken);
 
         return Success(response, "Token refreshed successfully.");
     }

@@ -1,3 +1,5 @@
+using Coolzo.Application.Common.Validation;
+using FluentValidation;
 using Coolzo.Application.Common.Interfaces;
 using Coolzo.Application.Common.Security;
 using Coolzo.Application.Features.Booking;
@@ -23,6 +25,18 @@ public sealed record UpdateMyCustomerProfileCommand(
     string? PhotoUrl,
     string? MembershipStatus) : IRequest<CustomerProfileResponse>;
 
+public sealed class UpdateMyCustomerProfileCommandValidator : AbstractValidator<UpdateMyCustomerProfileCommand>
+{
+    public UpdateMyCustomerProfileCommandValidator()
+    {
+        RuleFor(request => request.CustomerName).NotEmpty().MaximumLength(128);
+        RuleFor(request => request.EmailAddress)
+            .Matches(InputRules.EmailPattern).WithMessage("Enter a complete email address.")
+            .MaximumLength(128)
+            .When(request => !string.IsNullOrWhiteSpace(request.EmailAddress));
+    }
+}
+
 public sealed record DeactivateMyCustomerAccountCommand(string? Reason) : IRequest<CustomerAccountDeletionResponse>;
 
 public sealed record GetMyCustomerAddressesQuery : IRequest<IReadOnlyCollection<CustomerAddressResponse>>;
@@ -30,8 +44,8 @@ public sealed record GetMyCustomerAddressesQuery : IRequest<IReadOnlyCollection<
 public sealed record CreateMyCustomerAddressCommand(
     string AddressLabel,
     string AddressLine1,
-    string AddressLine2,
-    string Landmark,
+    string? AddressLine2,
+    string? Landmark,
     string CityName,
     string Pincode,
     long? ZoneId,
@@ -41,12 +55,25 @@ public sealed record CreateMyCustomerAddressCommand(
     string? StateName,
     string? AddressType) : IRequest<CustomerAddressResponse>;
 
+public sealed class CreateMyCustomerAddressCommandValidator : AbstractValidator<CreateMyCustomerAddressCommand>
+{
+    public CreateMyCustomerAddressCommandValidator()
+    {
+        RuleFor(request => request.AddressLabel).MaximumLength(64);
+        RuleFor(request => request.AddressLine1).NotEmpty().MaximumLength(256);
+        RuleFor(request => request.AddressLine2).MaximumLength(256);
+        RuleFor(request => request.Landmark).MaximumLength(128);
+        RuleFor(request => request.CityName).NotEmpty().MaximumLength(128);
+        RuleFor(request => request.Pincode).Matches("^[0-9]{6}$").WithMessage("Enter a 6-digit PIN code.");
+    }
+}
+
 public sealed record UpdateMyCustomerAddressCommand(
     long AddressId,
     string AddressLabel,
     string AddressLine1,
-    string AddressLine2,
-    string Landmark,
+    string? AddressLine2,
+    string? Landmark,
     string CityName,
     string Pincode,
     long? ZoneId,
@@ -55,6 +82,19 @@ public sealed record UpdateMyCustomerAddressCommand(
     bool IsDefault,
     string? StateName,
     string? AddressType) : IRequest<CustomerAddressResponse>;
+
+public sealed class UpdateMyCustomerAddressCommandValidator : AbstractValidator<UpdateMyCustomerAddressCommand>
+{
+    public UpdateMyCustomerAddressCommandValidator()
+    {
+        RuleFor(request => request.AddressLabel).MaximumLength(64);
+        RuleFor(request => request.AddressLine1).NotEmpty().MaximumLength(256);
+        RuleFor(request => request.AddressLine2).MaximumLength(256);
+        RuleFor(request => request.Landmark).MaximumLength(128);
+        RuleFor(request => request.CityName).NotEmpty().MaximumLength(128);
+        RuleFor(request => request.Pincode).Matches("^[0-9]{6}$").WithMessage("Enter a 6-digit PIN code.");
+    }
+}
 
 public sealed record DeleteMyCustomerAddressCommand(long AddressId) : IRequest<Unit>;
 
@@ -67,10 +107,26 @@ public sealed record CreateMyCustomerEquipmentCommand(
     string Type,
     string Brand,
     string Capacity,
-    string Location,
+    string? Location,
     DateOnly? PurchaseDate,
     DateOnly? LastServiceDate,
     string? SerialNumber) : IRequest<CustomerEquipmentResponse>;
+
+public sealed class CreateMyCustomerEquipmentCommandValidator : AbstractValidator<CreateMyCustomerEquipmentCommand>
+{
+    public CreateMyCustomerEquipmentCommandValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty().MaximumLength(128);
+        RuleFor(request => request.Type).MaximumLength(64);
+        RuleFor(request => request.Brand).MaximumLength(128);
+        RuleFor(request => request.Capacity).MaximumLength(64);
+        RuleFor(request => request.Location).MaximumLength(128);
+        RuleFor(request => request.SerialNumber).MaximumLength(128);
+        RuleFor(request => request.PurchaseDate)
+            .Must(date => date is null || (date.Value.Year >= 1980 && date.Value <= DateOnly.FromDateTime(DateTime.UtcNow)))
+            .WithMessage("The purchase year must be between 1980 and this year.");
+    }
+}
 
 public sealed record UpdateMyCustomerEquipmentCommand(
     long CustomerEquipmentId,
@@ -78,10 +134,26 @@ public sealed record UpdateMyCustomerEquipmentCommand(
     string Type,
     string Brand,
     string Capacity,
-    string Location,
+    string? Location,
     DateOnly? PurchaseDate,
     DateOnly? LastServiceDate,
     string? SerialNumber) : IRequest<CustomerEquipmentResponse>;
+
+public sealed class UpdateMyCustomerEquipmentCommandValidator : AbstractValidator<UpdateMyCustomerEquipmentCommand>
+{
+    public UpdateMyCustomerEquipmentCommandValidator()
+    {
+        RuleFor(request => request.Name).NotEmpty().MaximumLength(128);
+        RuleFor(request => request.Type).MaximumLength(64);
+        RuleFor(request => request.Brand).MaximumLength(128);
+        RuleFor(request => request.Capacity).MaximumLength(64);
+        RuleFor(request => request.Location).MaximumLength(128);
+        RuleFor(request => request.SerialNumber).MaximumLength(128);
+        RuleFor(request => request.PurchaseDate)
+            .Must(date => date is null || (date.Value.Year >= 1980 && date.Value <= DateOnly.FromDateTime(DateTime.UtcNow)))
+            .WithMessage("The purchase year must be between 1980 and this year.");
+    }
+}
 
 public sealed record DeleteMyCustomerEquipmentCommand(long CustomerEquipmentId) : IRequest<Unit>;
 
@@ -489,8 +561,8 @@ public sealed class CreateMyCustomerAddressCommandHandler : IRequestHandler<Crea
             ZoneId = zoneId,
             AddressLabel = request.AddressLabel.Trim(),
             AddressLine1 = request.AddressLine1.Trim(),
-            AddressLine2 = request.AddressLine2.Trim(),
-            Landmark = request.Landmark.Trim(),
+            AddressLine2 = request.AddressLine2?.Trim() ?? string.Empty,
+            Landmark = request.Landmark?.Trim() ?? string.Empty,
             CityName = request.CityName.Trim(),
             StateName = request.StateName?.Trim() ?? string.Empty,
             Pincode = request.Pincode.Trim(),
@@ -582,8 +654,8 @@ public sealed class UpdateMyCustomerAddressCommandHandler : IRequestHandler<Upda
         address.ZoneId = zoneId;
         address.AddressLabel = request.AddressLabel.Trim();
         address.AddressLine1 = request.AddressLine1.Trim();
-        address.AddressLine2 = request.AddressLine2.Trim();
-        address.Landmark = request.Landmark.Trim();
+        address.AddressLine2 = request.AddressLine2?.Trim() ?? string.Empty;
+        address.Landmark = request.Landmark?.Trim() ?? string.Empty;
         address.CityName = request.CityName.Trim();
         address.StateName = request.StateName?.Trim() ?? string.Empty;
         address.Pincode = request.Pincode.Trim();
@@ -744,7 +816,7 @@ public sealed class CreateMyCustomerEquipmentCommandHandler : IRequestHandler<Cr
             EquipmentType = request.Type.Trim(),
             BrandName = request.Brand.Trim(),
             Capacity = request.Capacity.Trim(),
-            LocationLabel = request.Location.Trim(),
+            LocationLabel = request.Location?.Trim() ?? string.Empty,
             PurchaseDate = request.PurchaseDate,
             LastServiceDate = request.LastServiceDate,
             SerialNumber = request.SerialNumber?.Trim() ?? string.Empty,
@@ -791,7 +863,7 @@ public sealed class UpdateMyCustomerEquipmentCommandHandler : IRequestHandler<Up
         equipment.EquipmentType = request.Type.Trim();
         equipment.BrandName = request.Brand.Trim();
         equipment.Capacity = request.Capacity.Trim();
-        equipment.LocationLabel = request.Location.Trim();
+        equipment.LocationLabel = request.Location?.Trim() ?? string.Empty;
         equipment.PurchaseDate = request.PurchaseDate;
         equipment.LastServiceDate = request.LastServiceDate;
         equipment.SerialNumber = request.SerialNumber?.Trim() ?? string.Empty;

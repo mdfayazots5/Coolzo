@@ -28,6 +28,7 @@ public static class ApplicationServiceCollectionExtensions
 
         services.AddValidatorsFromAssembly(typeof(ApplicationServiceCollectionExtensions).Assembly);
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+        services.AddSingleton<Coolzo.Application.Common.Security.LoginAttemptGuard>();
         services.AddScoped<AmcScheduleService>();
         services.AddScoped<IBillingCalculationService, BillingCalculationService>();
         services.AddScoped<AdminActivityLogger>();

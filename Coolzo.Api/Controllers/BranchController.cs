@@ -1,3 +1,5 @@
+using Coolzo.Shared.Exceptions;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using Coolzo.Application.Common.Interfaces;
 using Coolzo.Contracts.Common;
@@ -19,6 +21,8 @@ namespace Coolzo.Api.Controllers;
 public sealed class BranchController : ApiControllerBase
 {
     private const string BranchMasterType = "Branch";
+    // a 6-digit PIN code, or a name holding at least one letter
+    private static readonly Regex BranchZonePattern = new(@"^(\d{6}|(?=.*[A-Za-z])[A-Za-z0-9 .\-/&()]{2,64})$");
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -93,6 +97,8 @@ public sealed class BranchController : ApiControllerBase
         [FromBody] BranchUpsertRequest request,
         CancellationToken cancellationToken)
     {
+        await ValidateAsync(request, null, cancellationToken);
+
         var branch = new DynamicMasterRecord
         {
             MasterType = BranchMasterType,
@@ -129,6 +135,8 @@ public sealed class BranchController : ApiControllerBase
             return NotFound();
         }
 
+        await ValidateAsync(request, branch.DynamicMasterRecordId, cancellationToken);
+
         branch.MasterLabel = request.Name.Trim();
         branch.MasterValue = await BuildPayloadAsync(request, cancellationToken);
         branch.Description = request.Address.Trim();
@@ -140,6 +148,38 @@ public sealed class BranchController : ApiControllerBase
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Success(await MapAsync(branch, cancellationToken), "Branch updated successfully.");
+    }
+
+    private async Task ValidateAsync(BranchUpsertRequest request, long? branchId, CancellationToken cancellationToken)
+    {
+        var name = request.Name?.Trim() ?? string.Empty;
+        var city = request.City?.Trim() ?? string.Empty;
+        var address = request.Address?.Trim() ?? string.Empty;
+        var zones = NormalizeZones(request.Zones);
+        var problem =
+            name.Length == 0 || name.Length > 100 ? "Enter a branch name of up to 100 characters."
+            : city.Length == 0 || city.Length > 64 ? "Enter a city of up to 64 characters."
+            : address.Length == 0 || address.Length > 250 ? "Enter an address of up to 250 characters."
+            : zones.Any(zone => !BranchZonePattern.IsMatch(zone)) ? "Each service zone must be a zone name or a 6-digit PIN code."
+            : string.Join(",", zones).Length > 100 ? "The service zones are too long. Enter 100 characters or fewer."
+            : null;
+
+        if (problem is not null)
+        {
+            throw new AppException(ErrorCodes.ValidationFailure, problem, 400);
+        }
+
+        var branches = await _adminConfigurationRepository.SearchDynamicMasterRecordsAsync(
+            BranchMasterType,
+            null,
+            null,
+            cancellationToken);
+
+        if (branches.Any(existing => existing.DynamicMasterRecordId != branchId &&
+            existing.MasterLabel.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new AppException(ErrorCodes.DuplicateValue, "A branch with this name already exists.", 409);
+        }
     }
 
     private async Task<BranchResponse> MapAsync(DynamicMasterRecord record, CancellationToken cancellationToken)

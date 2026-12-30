@@ -1,3 +1,4 @@
+using Coolzo.Application.Common.Validation;
 using FluentValidation;
 
 namespace Coolzo.Application.Features.CustomerAuth.Commands.RegisterCustomer;
@@ -12,10 +13,10 @@ public sealed class RegisterCustomerCommandValidator : AbstractValidator<Registe
 
         RuleFor(request => request.MobileNumber)
             .NotEmpty()
-            .Matches("^[0-9]{10,32}$");
+            .Matches(InputRules.MobilePattern).WithMessage("Enter a mobile number of 10 to 13 digits.");
 
         RuleFor(request => request.EmailAddress)
-            .EmailAddress()
+            .Matches(InputRules.EmailPattern).WithMessage("Enter a complete email address.")
             .MaximumLength(128)
             .When(request => !string.IsNullOrWhiteSpace(request.EmailAddress));
 

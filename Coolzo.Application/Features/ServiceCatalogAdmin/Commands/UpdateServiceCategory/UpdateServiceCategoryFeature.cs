@@ -30,6 +30,7 @@ public sealed class UpdateServiceCategoryCommandValidator : AbstractValidator<Up
         RuleFor(request => request.Description).MaximumLength(512);
         RuleFor(request => request.ImageUrl).MaximumLength(512);
         RuleFor(request => request.ImageAIPrompt).MaximumLength(1024);
+        RuleFor(request => request.SortOrder).GreaterThanOrEqualTo(0);
     }
 }
 
@@ -60,6 +61,14 @@ public sealed class UpdateServiceCategoryCommandHandler
     {
         var category = await _bookingLookupRepository.GetServiceCategoryForEditAsync(request.ServiceCategoryId, cancellationToken)
             ?? throw new AppException(ErrorCodes.NotFound, "The requested service category could not be found.", 404);
+
+        var categories = await _bookingLookupRepository.ListServiceCategoriesAdminAsync(cancellationToken);
+
+        if (categories.Any(existing => existing.ServiceCategoryId != request.ServiceCategoryId &&
+            existing.CategoryName.Equals(request.CategoryName.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new AppException(ErrorCodes.DuplicateValue, "A category with this name already exists.", 409);
+        }
 
         category.CategoryName = request.CategoryName.Trim();
         category.CategoryCode = string.IsNullOrWhiteSpace(request.CategoryCode)

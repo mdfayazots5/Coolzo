@@ -14,7 +14,7 @@ public sealed record CreateCustomerEquipmentRequest(
     string Type,
     string Brand,
     string Capacity,
-    string Location,
+    string? Location,
     DateOnly? PurchaseDate,
     DateOnly? LastServiceDate,
     string? SerialNumber);
@@ -25,7 +25,7 @@ public sealed record UpdateCustomerEquipmentRequest(
     string Type,
     string Brand,
     string Capacity,
-    string Location,
+    string? Location,
     DateOnly? PurchaseDate,
     DateOnly? LastServiceDate,
     string? SerialNumber);

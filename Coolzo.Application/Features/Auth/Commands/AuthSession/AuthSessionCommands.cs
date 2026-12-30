@@ -159,7 +159,10 @@ public sealed class LoginOtpCommandHandler : IRequestHandler<LoginOtpCommand, Au
     private readonly IUserRepository _userRepository;
     private readonly IUnitOfWork _unitOfWork;
 
+    private readonly LoginAttemptGuard _loginAttemptGuard;
+
     public LoginOtpCommandHandler(
+        LoginAttemptGuard loginAttemptGuard,
         CustomerAccountLookupService customerAccountLookupService,
         IOtpVerificationRepository otpVerificationRepository,
         AuthSessionTokenIssuer authSessionTokenIssuer,
@@ -167,6 +170,7 @@ public sealed class LoginOtpCommandHandler : IRequestHandler<LoginOtpCommand, Au
         IUnitOfWork unitOfWork,
         ICurrentDateTime currentDateTime)
     {
+        _loginAttemptGuard = loginAttemptGuard;
         _customerAccountLookupService = customerAccountLookupService;
         _otpVerificationRepository = otpVerificationRepository;
         _authSessionTokenIssuer = authSessionTokenIssuer;
@@ -178,6 +182,7 @@ public sealed class LoginOtpCommandHandler : IRequestHandler<LoginOtpCommand, Au
     public async Task<AuthTokenResponse> Handle(LoginOtpCommand request, CancellationToken cancellationToken)
     {
         var loginId = request.LoginId.Trim();
+        _loginAttemptGuard.EnsureAllowed(loginId);
         var customerAccount = await _customerAccountLookupService.FindByLoginIdAsync(loginId, cancellationToken);
         var user = customerAccount?.User
             ?? await _userRepository.GetByUserNameOrEmailAsync(loginId, cancellationToken)
@@ -187,9 +192,15 @@ public sealed class LoginOtpCommandHandler : IRequestHandler<LoginOtpCommand, Au
             AuthSessionPurpose.LoginOtp,
             request.Otp.Trim(),
             _currentDateTime.UtcNow,
-            cancellationToken)
-            ?? throw new AppException(ErrorCodes.InvalidCredentials, "The verification code is invalid or expired.", 401);
+            cancellationToken);
 
+        if (otp is null)
+        {
+            _loginAttemptGuard.RecordFailure(loginId);
+            throw new AppException(ErrorCodes.InvalidCredentials, "The verification code is invalid or expired.", 401);
+        }
+
+        _loginAttemptGuard.Reset(loginId);
         otp.IsConsumed = true;
         otp.ConsumedAtUtc = _currentDateTime.UtcNow;
         otp.UpdatedBy = user.UserName;

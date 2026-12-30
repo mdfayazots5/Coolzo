@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using Coolzo.Shared.Models;
+using Coolzo.Shared.Exceptions;
 using Coolzo.Application.Features.User.Commands.DeactivateUser;
 using Coolzo.Application.Features.User.Commands.CreateUser;
 using Coolzo.Application.Features.User.Commands.ReactivateUser;
@@ -41,6 +44,11 @@ public sealed class UserController : ApiControllerBase
         [FromQuery] string? sortOrder = null,
         CancellationToken cancellationToken = default)
     {
+        if (IsFieldStaffOnly())
+        {
+            throw new AppException(ErrorCodes.Forbidden, "Your role cannot view the user list.", 403);
+        }
+
         var response = await _sender.Send(
             new GetUsersQuery(pageNumber, pageSize, searchTerm, isActive, roleIds, branchIds, sortBy, sortOrder),
             cancellationToken);
@@ -55,6 +63,11 @@ public sealed class UserController : ApiControllerBase
         [FromRoute] long userId,
         CancellationToken cancellationToken)
     {
+        if (IsFieldStaffOnly() && User.FindFirstValue(ClaimTypes.NameIdentifier) != userId.ToString())
+        {
+            throw new AppException(ErrorCodes.Forbidden, "Your role cannot view other users.", 403);
+        }
+
         var response = await _sender.Send(new GetUserByIdQuery(userId), cancellationToken);
 
         return Success(response);
@@ -136,5 +149,12 @@ public sealed class UserController : ApiControllerBase
         var response = await _sender.Send(new ResetUserPinCommand(userId, request.Reason), cancellationToken);
 
         return Success(response, "User PIN reset successfully.");
+    }
+
+    private bool IsFieldStaffOnly()
+    {
+        return (User.IsInRole(RoleNames.Technician) || User.IsInRole(RoleNames.Helper)) &&
+            !User.IsInRole(RoleNames.SuperAdmin) &&
+            !User.IsInRole(RoleNames.Admin);
     }
 }

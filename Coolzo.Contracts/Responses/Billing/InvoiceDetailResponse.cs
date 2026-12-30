@@ -22,4 +22,5 @@ public sealed record InvoiceDetailResponse(
     DateTime? LastPaymentDateUtc,
     IReadOnlyCollection<InvoiceLineResponse> Lines,
     IReadOnlyCollection<PaymentTransactionResponse> Payments,
-    IReadOnlyCollection<BillingStatusHistoryResponse> BillingHistory);
+    IReadOnlyCollection<BillingStatusHistoryResponse> BillingHistory,
+    string BookingReference);

@@ -1,3 +1,4 @@
+using Coolzo.Application.Common.Validation;
 using FluentValidation;
 
 namespace Coolzo.Application.Features.User.Commands.UpdateUser;
@@ -11,7 +12,7 @@ public sealed class UpdateUserCommandValidator : AbstractValidator<UpdateUserCom
 
         RuleFor(request => request.Email)
             .NotEmpty()
-            .EmailAddress()
+            .Matches(InputRules.EmailPattern).WithMessage("Enter a complete email address.")
             .MaximumLength(128);
 
         RuleFor(request => request.FullName)

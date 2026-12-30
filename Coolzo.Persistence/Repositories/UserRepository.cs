@@ -32,9 +32,11 @@ public sealed class UserRepository : IUserRepository
 
     public Task<bool> ExistsByEmailAsync(string email, long? excludedUserId, CancellationToken cancellationToken)
     {
+        var normalizedEmail = email.Trim().ToLower();
+
         return _dbContext.Users.AnyAsync(
             user => !user.IsDeleted &&
-                user.Email == email &&
+                user.Email.ToLower() == normalizedEmail &&
                 (!excludedUserId.HasValue || user.UserId != excludedUserId.Value),
             cancellationToken);
     }

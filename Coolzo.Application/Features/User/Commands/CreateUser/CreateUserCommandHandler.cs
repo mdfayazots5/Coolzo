@@ -10,6 +10,7 @@ namespace Coolzo.Application.Features.User.Commands.CreateUser;
 
 public sealed class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, UserResponse>
 {
+    private readonly IAdminConfigurationRepository _adminConfigurationRepository;
     private readonly IAuditLogRepository _auditLogRepository;
     private readonly ICurrentDateTime _currentDateTime;
     private readonly ICurrentUserContext _currentUserContext;
@@ -19,6 +20,7 @@ public sealed class CreateUserCommandHandler : IRequestHandler<CreateUserCommand
     private readonly IUserRepository _userRepository;
 
     public CreateUserCommandHandler(
+        IAdminConfigurationRepository adminConfigurationRepository,
         IUserRepository userRepository,
         IRoleRepository roleRepository,
         IPasswordHasher passwordHasher,
@@ -27,6 +29,7 @@ public sealed class CreateUserCommandHandler : IRequestHandler<CreateUserCommand
         ICurrentDateTime currentDateTime,
         ICurrentUserContext currentUserContext)
     {
+        _adminConfigurationRepository = adminConfigurationRepository;
         _userRepository = userRepository;
         _roleRepository = roleRepository;
         _passwordHasher = passwordHasher;
@@ -52,6 +55,16 @@ public sealed class CreateUserCommandHandler : IRequestHandler<CreateUserCommand
                 ErrorCodes.DuplicateValue,
                 "The email already exists.",
                 409);
+        }
+
+        if (request.BranchId.HasValue)
+        {
+            var branch = await _adminConfigurationRepository.GetDynamicMasterRecordByIdAsync(request.BranchId.Value, cancellationToken);
+
+            if (branch is null || branch.IsDeleted || !branch.MasterType.Equals("branch", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new AppException(ErrorCodes.ValidationFailure, "The selected branch does not exist.", 400);
+            }
         }
 
         var roles = await _roleRepository.GetByIdsAsync(request.RoleIds.Distinct().ToArray(), cancellationToken);

@@ -1,3 +1,6 @@
+using Coolzo.Shared.Models;
+using Coolzo.Shared.Exceptions;
+using Coolzo.Shared.Constants;
 using Coolzo.Application.Common.Interfaces;
 using Coolzo.Application.Common.Services;
 using Coolzo.Contracts.Responses.Admin;
@@ -25,6 +28,7 @@ public sealed class CreateServiceCategoryCommandValidator : AbstractValidator<Cr
         RuleFor(request => request.Description).MaximumLength(512);
         RuleFor(request => request.ImageUrl).MaximumLength(512);
         RuleFor(request => request.ImageAIPrompt).MaximumLength(1024);
+        RuleFor(request => request.SortOrder).GreaterThanOrEqualTo(0);
     }
 }
 
@@ -50,6 +54,13 @@ public sealed class CreateServiceCategoryCommandHandler
 
     public async Task<ServiceCategoryAdminResponse> Handle(CreateServiceCategoryCommand request, CancellationToken cancellationToken)
     {
+        var categories = await _bookingLookupRepository.ListServiceCategoriesAdminAsync(cancellationToken);
+
+        if (categories.Any(existing => existing.CategoryName.Equals(request.CategoryName.Trim(), StringComparison.OrdinalIgnoreCase)))
+        {
+            throw new AppException(ErrorCodes.DuplicateValue, "A category with this name already exists.", 409);
+        }
+
         var category = new ServiceCategory
         {
             CategoryName = request.CategoryName.Trim(),

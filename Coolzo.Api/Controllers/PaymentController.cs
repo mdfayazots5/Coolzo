@@ -1,3 +1,6 @@
+using Coolzo.Shared.Models;
+using Coolzo.Shared.Exceptions;
+using Coolzo.Shared.Constants;
 using Coolzo.Api.Extensions;
 using Coolzo.Api.Utilities;
 using Coolzo.Application.Features.Billing.Commands.RecordPayment;
@@ -29,6 +32,8 @@ public sealed class PaymentController : ApiControllerBase
         [FromBody] InitiatePaymentRequest request,
         CancellationToken cancellationToken)
     {
+        EnsureStaffCanRecordPayments();
+
         var invoice = await _sender.Send(new GetInvoiceByIdQuery(request.InvoiceId), cancellationToken);
         var paymentId = $"invoice-{request.InvoiceId}";
 
@@ -66,6 +71,8 @@ public sealed class PaymentController : ApiControllerBase
         [FromBody] RecordPaymentRequest request,
         CancellationToken cancellationToken)
     {
+        EnsureStaffCanRecordPayments();
+
         var response = await _sender.Send(
             new RecordPaymentCommand(
                 request.InvoiceId,
@@ -82,6 +89,18 @@ public sealed class PaymentController : ApiControllerBase
             cancellationToken);
 
         return Success(response, "Payment recorded successfully.");
+    }
+
+    // no payment gateway is connected, so nothing proves that a customer has paid
+    private void EnsureStaffCanRecordPayments()
+    {
+        if (User.IsInRole(RoleNames.Customer))
+        {
+            throw new AppException(
+                ErrorCodes.Forbidden,
+                "Online payment is not available yet. Please pay the technician or our office.",
+                403);
+        }
     }
 
     [HttpGet("invoice/{invoiceId:long}")]

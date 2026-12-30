@@ -19,6 +19,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
     private static readonly string[] TwoFactorRoles = [];
 
     private readonly IAuditLogRepository _auditLogRepository;
+    private readonly LoginAttemptGuard _loginAttemptGuard;
     private readonly AuthenticatedUserProfileFactory _authenticatedUserProfileFactory;
     private readonly CustomerAccountLookupService _customerAccountLookupService;
     private readonly ICurrentDateTime _currentDateTime;
@@ -33,6 +34,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
     private readonly IUserSessionRepository _userSessionRepository;
 
     public LoginCommandHandler(
+        LoginAttemptGuard loginAttemptGuard,
         IUserRepository userRepository,
         IPasswordHasher passwordHasher,
         ICustomerPasswordPolicyService customerPasswordPolicyService,
@@ -47,6 +49,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
         ICurrentDateTime currentDateTime,
         ICurrentUserContext currentUserContext)
     {
+        _loginAttemptGuard = loginAttemptGuard;
         _userRepository = userRepository;
         _passwordHasher = passwordHasher;
         _customerPasswordPolicyService = customerPasswordPolicyService;
@@ -65,6 +68,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
     public async Task<AuthTokenResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         var normalizedLoginId = request.UserNameOrEmail.Trim();
+        _loginAttemptGuard.EnsureAllowed(normalizedLoginId);
         var user = await _userRepository.GetByUserNameOrEmailAsync(normalizedLoginId, cancellationToken);
         CustomerAccountLookupResult? customerAccount = null;
         var customerOnlyUser = user is not null && _customerAccountLookupService.IsCustomerUser(user);
@@ -94,6 +98,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
 
         if (user is null)
         {
+            _loginAttemptGuard.RecordFailure(normalizedLoginId);
             throw new AppException(
                 ErrorCodes.InvalidCredentials,
                 "Invalid username or password.",
@@ -108,6 +113,7 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
 
         if (!passwordIsValid)
         {
+            _loginAttemptGuard.RecordFailure(normalizedLoginId);
             throw new AppException(
                 ErrorCodes.InvalidCredentials,
                 "Invalid username or password.",
@@ -129,6 +135,8 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
                 "The user account is inactive.",
                 403);
         }
+
+        _loginAttemptGuard.Reset(normalizedLoginId);
 
         var authenticatedUserProfile = await _authenticatedUserProfileFactory.CreateAsync(user, cancellationToken);
         if (RequiresTwoFactor(authenticatedUserProfile.Roles))
@@ -253,7 +261,10 @@ public sealed class LoginFieldCommandHandler : IRequestHandler<LoginFieldCommand
     private readonly IUnitOfWork _unitOfWork;
     private readonly IUserRepository _userRepository;
 
+    private readonly LoginAttemptGuard _loginAttemptGuard;
+
     public LoginFieldCommandHandler(
+        LoginAttemptGuard loginAttemptGuard,
         IUserRepository userRepository,
         ITechnicianRepository technicianRepository,
         IGapPhaseERepository gapPhaseERepository,
@@ -262,6 +273,7 @@ public sealed class LoginFieldCommandHandler : IRequestHandler<LoginFieldCommand
         IUnitOfWork unitOfWork,
         ICurrentDateTime currentDateTime)
     {
+        _loginAttemptGuard = loginAttemptGuard;
         _userRepository = userRepository;
         _technicianRepository = technicianRepository;
         _gapPhaseERepository = gapPhaseERepository;
@@ -274,10 +286,12 @@ public sealed class LoginFieldCommandHandler : IRequestHandler<LoginFieldCommand
     public async Task<AuthTokenResponse> Handle(LoginFieldCommand request, CancellationToken cancellationToken)
     {
         var employeeId = request.EmployeeId.Trim();
+        _loginAttemptGuard.EnsureAllowed(employeeId);
         var user = await ResolveFieldUserAsync(employeeId, cancellationToken);
 
         if (user is null || !_passwordHasher.VerifyPassword(user.PasswordHash, request.Pin))
         {
+            _loginAttemptGuard.RecordFailure(employeeId);
             throw new AppException(
                 ErrorCodes.InvalidCredentials,
                 "Invalid employee ID or access PIN.",
@@ -292,6 +306,7 @@ public sealed class LoginFieldCommandHandler : IRequestHandler<LoginFieldCommand
                 403);
         }
 
+        _loginAttemptGuard.Reset(employeeId);
         user.LastLoginDateUtc = _currentDateTime.UtcNow;
         user.LastUpdated = _currentDateTime.UtcNow;
         user.UpdatedBy = user.UserName;

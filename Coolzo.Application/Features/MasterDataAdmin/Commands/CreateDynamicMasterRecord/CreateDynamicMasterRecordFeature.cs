@@ -61,6 +61,8 @@ public sealed class CreateDynamicMasterRecordCommandHandler : IRequestHandler<Cr
 
     public async Task<DynamicMasterRecordResponse> Handle(CreateDynamicMasterRecordCommand request, CancellationToken cancellationToken)
     {
+        await ZoneRecordRules.EnsureValidAsync(request.MasterType, request.MasterValue, _adminConfigurationRepository, cancellationToken);
+
         var duplicate = await _adminConfigurationRepository.GetDynamicMasterRecordByTypeAndCodeAsync(
             request.MasterType.Trim(),
             request.MasterCode.Trim(),
