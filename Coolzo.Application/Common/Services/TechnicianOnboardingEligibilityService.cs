@@ -21,9 +21,10 @@ public sealed class TechnicianOnboardingEligibilityService
         var pendingItems = new List<string>();
         var normalizedDocumentTypes = documents
             .Where(document => !string.IsNullOrWhiteSpace(document.DocumentType))
+            .GroupBy(document => document.DocumentType.Trim(), StringComparer.OrdinalIgnoreCase)
             .ToDictionary(
-                document => document.DocumentType.Trim().ToUpperInvariant(),
-                document => document,
+                group => group.Key,
+                group => group.OrderByDescending(document => document.TechnicianDocumentId).First(),
                 StringComparer.OrdinalIgnoreCase);
 
         if (string.IsNullOrWhiteSpace(technician.TechnicianName) || string.IsNullOrWhiteSpace(technician.MobileNumber))
@@ -33,7 +34,7 @@ public sealed class TechnicianOnboardingEligibilityService
 
         foreach (var documentType in RequiredDocumentTypes)
         {
-            if (!normalizedDocumentTypes.TryGetValue(documentType.ToUpperInvariant(), out var document))
+            if (!normalizedDocumentTypes.TryGetValue(documentType, out var document))
             {
                 pendingItems.Add($"{documentType} is required.");
                 continue;

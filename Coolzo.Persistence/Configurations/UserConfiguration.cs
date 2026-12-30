@@ -37,6 +37,6 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .OnDelete(DeleteBehavior.Cascade)
             .HasConstraintName("FK_tblUserPasswordHistory_UserId_tblUser_UserId");
 
-        builder.ConfigureAuditColumns(includeBranchId: false);
+        builder.ConfigureAuditColumns();
     }
 }
