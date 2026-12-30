@@ -60,6 +60,11 @@ public sealed class GlobalExceptionMiddleware
                     context.TraceIdentifier,
                     appException.Errors.Select(error => new ApiError(error.Code, error.Message)).ToArray()));
         }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogInformation("Request cancelled by client: {Method} {Path}", context.Request.Method, context.Request.Path);
+            context.Response.StatusCode = 499;
+        }
         catch (Exception exception)
         {
             _logger.LogError(exception, "Unhandled exception while processing request.");
@@ -96,6 +101,8 @@ public sealed class GlobalExceptionMiddleware
                 .Replace(':', '.')
                 .Replace('/', '.');
 
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
             await repository.AddSystemAlertAsync(
                 new SystemAlert
                 {
@@ -114,9 +121,9 @@ public sealed class GlobalExceptionMiddleware
                     DateCreated = currentDateTime.UtcNow,
                     IPAddress = context.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1"
                 },
-                context.RequestAborted);
+                cts.Token);
 
-            await unitOfWork.SaveChangesAsync(context.RequestAborted);
+            await unitOfWork.SaveChangesAsync(cts.Token);
         }
         catch (Exception trackingException)
         {
