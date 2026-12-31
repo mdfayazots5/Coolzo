@@ -1,3 +1,4 @@
+using FluentValidation;
 using System.Security.Cryptography;
 using Coolzo.Application.Common.Interfaces;
 using Coolzo.Application.Common.Security;
@@ -23,6 +24,22 @@ public sealed record VerifyOtpCommand(string Email, string Otp) : IRequest<AuthT
 public sealed record SendOtpCommand(string LoginId) : IRequest<AuthActionResponse>;
 
 public sealed record ForgotPasswordCommand(string Email) : IRequest<AuthActionResponse>;
+
+public sealed class SendOtpCommandValidator : AbstractValidator<SendOtpCommand>
+{
+    public SendOtpCommandValidator()
+    {
+        RuleFor(request => request.LoginId).NotEmpty().WithMessage("Enter your mobile number or email.").MaximumLength(128);
+    }
+}
+
+public sealed class ForgotPasswordCommandValidator : AbstractValidator<ForgotPasswordCommand>
+{
+    public ForgotPasswordCommandValidator()
+    {
+        RuleFor(request => request.Email).NotEmpty().WithMessage("Enter your mobile number or email.").MaximumLength(128);
+    }
+}
 
 public sealed record ResetPasswordCommand(string Token, string Password) : IRequest<AuthActionResponse>;
 

@@ -1,3 +1,4 @@
+using Coolzo.Shared.Exceptions;
 using Coolzo.Application.Features.MasterDataAdmin.Commands.CreateDynamicMasterRecord;
 using Coolzo.Application.Features.MasterDataAdmin.Commands.DeleteDynamicMasterRecord;
 using Coolzo.Application.Features.MasterDataAdmin.Commands.UpdateDynamicMasterRecord;
@@ -244,7 +245,7 @@ public sealed class Phase4ConfigurationController : ApiControllerBase
             return masterType;
         }
 
-        throw new KeyNotFoundException($"Unsupported master slug '{masterSlug}'.");
+        throw new AppException(ErrorCodes.NotFound, $"Unsupported master slug '{masterSlug}'.", 404);
     }
 
     private static string ResolveConfigurationGroup(string configSlug)
@@ -254,6 +255,6 @@ public sealed class Phase4ConfigurationController : ApiControllerBase
             return configurationGroup;
         }
 
-        throw new KeyNotFoundException($"Unsupported configuration slug '{configSlug}'.");
+        throw new AppException(ErrorCodes.NotFound, $"Unsupported configuration slug '{configSlug}'.", 404);
     }
 }

@@ -166,6 +166,8 @@ public sealed class DepartFieldJobCommandValidator : AbstractValidator<DepartFie
 {
     public DepartFieldJobCommandValidator()
     {
+        RuleFor(request => request.Latitude).Must(latitude => latitude is null || (latitude >= -90 && latitude <= 90)).WithMessage("Latitude must be between -90 and 90.");
+        RuleFor(request => request.Longitude).Must(longitude => longitude is null || (longitude >= -180 && longitude <= 180)).WithMessage("Longitude must be between -180 and 180.");
         RuleFor(request => request.ServiceRequestId).GreaterThan(0);
         RuleFor(request => request.Remarks).MaximumLength(512);
     }
@@ -264,6 +266,8 @@ public sealed class ArriveFieldJobCommandValidator : AbstractValidator<ArriveFie
 {
     public ArriveFieldJobCommandValidator()
     {
+        RuleFor(request => request.Latitude).Must(latitude => latitude is null || (latitude >= -90 && latitude <= 90)).WithMessage("Latitude must be between -90 and 90.");
+        RuleFor(request => request.Longitude).Must(longitude => longitude is null || (longitude >= -180 && longitude <= 180)).WithMessage("Longitude must be between -180 and 180.");
         RuleFor(request => request.ServiceRequestId).GreaterThan(0);
         RuleFor(request => request.Latitude).NotNull();
         RuleFor(request => request.Longitude).NotNull();

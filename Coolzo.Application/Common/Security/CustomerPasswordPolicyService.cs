@@ -102,9 +102,11 @@ public sealed class CustomerPasswordPolicyService : ICustomerPasswordPolicyServi
             : rawPassword;
         var passwordGenerated = !useProvidedPassword;
         var requiresPasswordDelivery = passwordGenerated;
-        var isTemporaryPassword = changeSource != CustomerPasswordChangeSource.ProfileChange;
-        var mustChangePassword = changeSource != CustomerPasswordChangeSource.ProfileChange &&
-            policy.ForcePasswordChangeOnFirstLogin;
+        // a password the customer chose themselves is not temporary
+        var chosenByCustomer = changeSource == CustomerPasswordChangeSource.ProfileChange ||
+            (changeSource == CustomerPasswordChangeSource.ForgotPassword && useProvidedPassword);
+        var isTemporaryPassword = !chosenByCustomer;
+        var mustChangePassword = !chosenByCustomer && policy.ForcePasswordChangeOnFirstLogin;
         DateTime? passwordExpiryOnUtc = policy.PasswordExpiryDays > 0
             ? _currentDateTime.UtcNow.AddDays(policy.PasswordExpiryDays)
             : null;
@@ -270,6 +272,7 @@ public sealed class CustomerPasswordPolicyService : ICustomerPasswordPolicyServi
         {
             CustomerPasswordChangeSource.SelfRegistration => policy.AllowSelfRegistrationPassword && !string.IsNullOrWhiteSpace(providedPassword),
             CustomerPasswordChangeSource.ProfileChange => !string.IsNullOrWhiteSpace(providedPassword),
+            CustomerPasswordChangeSource.ForgotPassword => !string.IsNullOrWhiteSpace(providedPassword),
             _ => false
         };
     }

@@ -21,6 +21,7 @@ public sealed class CreateCustomerBookingCommandValidator : AbstractValidator<Cr
         RuleFor(request => request.CustomerName).MaximumLength(128).When(request => !string.IsNullOrWhiteSpace(request.CustomerName));
         RuleFor(request => request.MobileNumber).Matches("^[0-9]{8,16}$").When(request => !string.IsNullOrWhiteSpace(request.MobileNumber));
         RuleFor(request => request.EmailAddress).EmailAddress().When(request => !string.IsNullOrWhiteSpace(request.EmailAddress));
+        RuleFor(request => request.EmailAddress).MaximumLength(128);
         RuleFor(request => request.AddressLine1).NotEmpty().MaximumLength(256);
         RuleFor(request => request.AddressLine2).MaximumLength(256);
         RuleFor(request => request.Landmark).MaximumLength(128);

@@ -27,6 +27,9 @@ public sealed class CreateSystemConfigurationCommandValidator : AbstractValidato
         RuleFor(request => request.ConfigurationGroup).NotEmpty().MaximumLength(128);
         RuleFor(request => request.ConfigurationKey).NotEmpty().MaximumLength(128);
         RuleFor(request => request.ConfigurationValue).NotEmpty().MaximumLength(1024);
+        RuleFor(request => request.ConfigurationValue)
+            .Must((request, value) => ConfigurationValueRules.Matches(value, request.ValueType))
+            .WithMessage(ConfigurationValueRules.Message);
         RuleFor(request => request.ValueType).NotEmpty().MaximumLength(64);
         RuleFor(request => request.Description).MaximumLength(512);
     }

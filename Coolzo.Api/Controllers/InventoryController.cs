@@ -1,3 +1,5 @@
+using Coolzo.Shared.Exceptions;
+using System.ComponentModel.DataAnnotations;
 using Coolzo.Api.Extensions;
 using Coolzo.Application.Features.Inventory.Commands.CreateItem;
 using Coolzo.Application.Features.Inventory.Commands.RecordStockTransaction;
@@ -752,6 +754,12 @@ public sealed class InventoryController : ApiControllerBase
         [FromBody] InventorySupplierCreateRequest request,
         CancellationToken cancellationToken)
     {
+        var supplierName = request.Name.Trim();
+        if (await _dbContext.Suppliers.AsNoTracking().AnyAsync(item => !item.IsDeleted && item.SupplierName.ToLower() == supplierName.ToLower(), cancellationToken))
+        {
+            throw new AppException(ErrorCodes.DuplicateValue, "A supplier with this name already exists.", 409);
+        }
+
         var nextCodeSeed = await _dbContext.Suppliers
             .AsNoTracking()
             .CountAsync(cancellationToken);
@@ -1230,12 +1238,12 @@ public sealed record InventorySupplierResponse(
     string PaymentTerms);
 
 public sealed record InventorySupplierCreateRequest(
-    string Name,
-    string? ContactPerson,
-    string? Phone,
-    string? Email,
-    int? LeadTimeDays,
-    string? PaymentTerms);
+    [Required(ErrorMessage = "Supplier name is required."), StringLength(128)] string Name,
+    [StringLength(128)] string? ContactPerson,
+    [RegularExpression(@"^\+?[0-9 \-]{8,16}$", ErrorMessage = "Phone must be 8 to 16 digits.")] string? Phone,
+    [StringLength(128), RegularExpression(@"^[^@\s]+@[^@\s]+\.[^@\s]+$", ErrorMessage = "Email is not valid.")] string? Email,
+    [Range(0, 365, ErrorMessage = "Lead time must be 0 to 365 days.")] int? LeadTimeDays,
+    [StringLength(128)] string? PaymentTerms);
 
 public sealed record InventoryPurchaseOrderItemResponse(
     string PartId,

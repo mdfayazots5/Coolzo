@@ -36,6 +36,7 @@ public sealed class CreateLeadCommandValidator : AbstractValidator<CreateLeadCom
         RuleFor(request => request.CustomerName).NotEmpty().MaximumLength(128);
         RuleFor(request => request.MobileNumber).Matches("^[0-9]{8,16}$");
         RuleFor(request => request.EmailAddress).EmailAddress().When(request => !string.IsNullOrWhiteSpace(request.EmailAddress));
+        RuleFor(request => request.EmailAddress).MaximumLength(128);
         RuleFor(request => request.SourceChannel).NotEmpty().Must(LeadManagementSupport.TryParseLeadSourceChannel).WithMessage("Lead source channel is invalid.");
         RuleFor(request => request.AddressLine1).MaximumLength(256);
         RuleFor(request => request.AddressLine2).MaximumLength(256);
@@ -49,6 +50,7 @@ public sealed class CreateLeadCommandHandler : IRequestHandler<CreateLeadCommand
 {
     private static readonly TimeSpan DuplicateLeadWindow = TimeSpan.FromDays(7);
 
+    private readonly IBookingLookupRepository _lookupRepository;
     private readonly IAuditLogRepository _auditLogRepository;
     private readonly ICurrentDateTime _currentDateTime;
     private readonly ICurrentUserContext _currentUserContext;
@@ -66,8 +68,10 @@ public sealed class CreateLeadCommandHandler : IRequestHandler<CreateLeadCommand
         ICurrentDateTime currentDateTime,
         ICurrentUserContext currentUserContext,
         GapPhaseANotificationService notificationService,
-        GapPhaseAFeatureFlagService featureFlagService)
+        GapPhaseAFeatureFlagService featureFlagService,
+        IBookingLookupRepository lookupRepository)
     {
+        _lookupRepository = lookupRepository;
         _repository = repository;
         _referenceGenerator = referenceGenerator;
         _auditLogRepository = auditLogRepository;
@@ -95,6 +99,15 @@ public sealed class CreateLeadCommandHandler : IRequestHandler<CreateLeadCommand
         }
 
         LeadManagementSupport.TryParseLeadSourceChannel(request.SourceChannel, out var sourceChannel);
+
+        if ((request.ServiceId is { } serviceId && await _lookupRepository.GetServiceByIdAsync(serviceId, cancellationToken) is null)
+            || (request.AcTypeId is { } acTypeId && await _lookupRepository.GetAcTypeByIdAsync(acTypeId, cancellationToken) is null)
+            || (request.TonnageId is { } tonnageId && await _lookupRepository.GetTonnageByIdAsync(tonnageId, cancellationToken) is null)
+            || (request.BrandId is { } brandId && await _lookupRepository.GetBrandByIdAsync(brandId, cancellationToken) is null)
+            || (request.SlotAvailabilityId is { } slotId && await _lookupRepository.GetSlotAvailabilityByIdAsync(slotId, cancellationToken) is null))
+        {
+            throw new AppException(ErrorCodes.NotFound, "A selected service, AC type, capacity, brand or slot does not exist.", 404);
+        }
 
         var lead = new Domain.Entities.Lead
         {

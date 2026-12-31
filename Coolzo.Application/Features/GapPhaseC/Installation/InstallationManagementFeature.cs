@@ -32,8 +32,12 @@ public sealed class CreateInstallationCommandValidator : AbstractValidator<Creat
     public CreateInstallationCommandValidator()
     {
         RuleFor(request => request.CustomerName).NotEmpty().MaximumLength(128);
-        RuleFor(request => request.MobileNumber).NotEmpty().MaximumLength(32);
+        RuleFor(request => request.MobileNumber).NotEmpty().Matches("^[0-9]{8,16}$").WithMessage("Mobile number must be 8 to 16 digits.");
         RuleFor(request => request.EmailAddress).MaximumLength(128);
+        RuleFor(request => request.EmailAddress).EmailAddress().When(request => !string.IsNullOrWhiteSpace(request.EmailAddress));
+        RuleFor(request => request.PreferredSurveyDateUtc)
+            .Must(date => date is null || date >= DateTime.UtcNow.Date.AddDays(-1))
+            .WithMessage("The preferred survey date cannot be in the past.");
         RuleFor(request => request.SourceChannel).NotEmpty().MaximumLength(32);
         RuleFor(request => request.AddressLine1).NotEmpty().MaximumLength(256);
         RuleFor(request => request.AddressLine2).MaximumLength(256);

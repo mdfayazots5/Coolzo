@@ -18,6 +18,8 @@ public static class ApiServiceCollectionExtensions
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(options =>
         {
+            // two response types share a name, so schema ids carry the namespace
+            options.CustomSchemaIds(SchemaId);
             options.SwaggerDoc("v1", new OpenApiInfo
             {
                 Title = "Coolzo API",
@@ -51,5 +53,14 @@ public static class ApiServiceCollectionExtensions
         });
 
         return services;
+    }
+
+    private static string SchemaId(Type type)
+    {
+        var name = type.IsGenericType
+            ? type.Name.Split('`')[0] + "Of" + string.Join("And", type.GetGenericArguments().Select(SchemaId))
+            : type.Name;
+
+        return type.IsGenericType ? name : $"{type.Namespace}.{name}";
     }
 }

@@ -1,3 +1,4 @@
+using Coolzo.Application.Common.Interfaces;
 using Coolzo.Application.Features.Technician.Management;
 using Coolzo.Contracts.Common;
 using Coolzo.Contracts.Requests.Technician;
@@ -13,10 +14,22 @@ namespace Coolzo.Api.Controllers;
 public sealed class TechnicianController : ApiControllerBase
 {
     private readonly ISender _sender;
+    private readonly ITechnicianJobAccessService _technicianAccess;
 
-    public TechnicianController(ISender sender)
+    public TechnicianController(ISender sender, ITechnicianJobAccessService technicianAccess)
     {
         _sender = sender;
+        _technicianAccess = technicianAccess;
+    }
+
+    // a technician reads their own record without the permission to read everyone's
+    [Authorize]
+    [HttpGet("me")]
+    [ProducesResponseType(typeof(ApiResponse<TechnicianDetailResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<TechnicianDetailResponse>>> GetMyProfileAsync(CancellationToken cancellationToken = default)
+    {
+        var technician = await _technicianAccess.GetCurrentTechnicianAsync(cancellationToken);
+        return Success(await _sender.Send(new GetTechnicianProfileQuery(technician.TechnicianId), cancellationToken));
     }
 
     [Authorize(Policy = PermissionNames.TechnicianRead)]
