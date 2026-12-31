@@ -30,7 +30,7 @@ public sealed class ServiceLifecycleAccessService
 
     public void EnsureAmcPlanCreateAccess()
     {
-        if (HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.AmcCreate))
+        if (HasManagementRole() || HasStaffPermission(PermissionNames.AmcCreate))
         {
             return;
         }
@@ -40,7 +40,7 @@ public sealed class ServiceLifecycleAccessService
 
     public void EnsureAmcAssignmentAccess()
     {
-        if (HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.AmcAssign))
+        if (HasManagementRole() || HasStaffPermission(PermissionNames.AmcAssign))
         {
             return;
         }
@@ -50,17 +50,17 @@ public sealed class ServiceLifecycleAccessService
 
     public bool HasWarrantyReadAccess()
     {
-        return HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.WarrantyRead);
+        return HasManagementRole() || HasStaffPermission(PermissionNames.WarrantyRead);
     }
 
     public bool HasRevisitReadAccess()
     {
-        return HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.RevisitRead);
+        return HasManagementRole() || HasStaffPermission(PermissionNames.RevisitRead);
     }
 
     public bool HasServiceHistoryReadAccess()
     {
-        return HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.ServiceHistoryRead);
+        return HasManagementRole() || HasStaffPermission(PermissionNames.ServiceHistoryRead);
     }
 
     public async Task EnsureCustomerOwnershipAsync(long customerId, CancellationToken cancellationToken)
@@ -116,7 +116,7 @@ public sealed class ServiceLifecycleAccessService
 
     public async Task EnsureWarrantyClaimCreateAccessAsync(InvoiceHeader invoiceHeader, CancellationToken cancellationToken)
     {
-        if (HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.WarrantyClaim))
+        if (HasManagementRole() || HasStaffPermission(PermissionNames.WarrantyClaim))
         {
             return;
         }
@@ -126,12 +126,19 @@ public sealed class ServiceLifecycleAccessService
 
     public async Task EnsureRevisitCreateAccessAsync(DomainBooking booking, CancellationToken cancellationToken)
     {
-        if (HasManagementRole() || _currentUserContext.Permissions.Contains(PermissionNames.RevisitCreate))
+        if (HasManagementRole() || HasStaffPermission(PermissionNames.RevisitCreate))
         {
             return;
         }
 
         await EnsureCustomerOwnershipAsync(booking.CustomerId, cancellationToken);
+    }
+
+    // customers hold some of these permissions for their own records, which the ownership checks cover
+    private bool HasStaffPermission(string permission)
+    {
+        return !_currentUserContext.Roles.Contains(RoleNames.Customer)
+            && _currentUserContext.Permissions.Contains(permission);
     }
 
     private bool HasManagementRole()

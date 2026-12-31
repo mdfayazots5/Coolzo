@@ -27,27 +27,34 @@ public sealed class ReportController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<FinanceDashboardKpiResponse>>> GetFinanceDashboardAsync(
         CancellationToken cancellationToken)
     {
-        var revenue = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, "month", null), cancellationToken);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var yearStart = new DateOnly(today.Year, 1, 1);
+        var monthStart = new DateOnly(today.Year, today.Month, 1);
+        var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+
+        // Daily points from the start of the year (or of this week, when it began last year).
+        var daily = await _sender.Send(
+            new GetRevenueAnalyticsQuery(weekStart < yearStart ? weekStart : yearStart, today, "day", null),
+            cancellationToken);
+        var todays = await _sender.Send(new GetRevenueAnalyticsQuery(today, today, "day", null), cancellationToken);
+        var recent = await _sender.Send(new GetRevenueAnalyticsQuery(null, null, "month", null), cancellationToken);
         var receivables = await _sender.Send(new GetAccountsReceivableDashboardQuery(), cancellationToken);
-        var now = DateTime.UtcNow;
+
+        decimal Since(DateOnly start) => daily.RevenueTrends
+            .Where(item => string.CompareOrdinal(item.PeriodStartDate, start.ToString("yyyy-MM-dd")) >= 0)
+            .Sum(item => item.Value);
 
         var response = new FinanceDashboardKpiResponse(
-            revenue.RevenueTrends.LastOrDefault()?.Value ?? 0m,
-            revenue.RevenueTrends.TakeLast(7).Sum(item => item.Value),
-            revenue.RevenueTrends.TakeLast(1).Sum(item => item.Value),
-            revenue.TotalRevenue,
-            revenue.TotalRevenue <= 0 ? 0m : Math.Round((revenue.PaidRevenue / revenue.TotalRevenue) * 100m, 2),
+            todays.TotalRevenue,
+            Since(weekStart),
+            Since(monthStart),
+            Since(yearStart),
+            // Over the last 30 days.
+            recent.TotalRevenue <= 0 ? 0m : Math.Round((recent.PaidRevenue / recent.TotalRevenue) * 100m, 2),
             receivables.TotalOutstanding,
-            7,
-            receivables.OverdueInvoices.Count(item =>
-            {
-                if (!DateTime.TryParse(item.DueDate, out var dueDateUtc))
-                {
-                    return false;
-                }
-
-                return dueDateUtc.Date == now.Date;
-            }));
+            // Days to collect is not calculated; the field stays for the contract.
+            0,
+            (int)todays.InvoiceCount);
 
         return Success(response);
     }

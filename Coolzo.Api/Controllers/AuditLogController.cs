@@ -37,12 +37,18 @@ public sealed class AuditLogController : ApiControllerBase
             .Skip((Math.Max(pageNumber, 1) - 1) * size)
             .Take(size)
             .ToListAsync(cancellationToken);
+        var userIds = logs.Where(item => item.UserId.HasValue).Select(item => item.UserId!.Value).Distinct().ToArray();
+        var userNames = await _dbContext.Users
+            .AsNoTracking()
+            .Where(user => userIds.Contains(user.UserId))
+            .ToDictionaryAsync(user => user.UserId, user => user.UserName, cancellationToken);
         var response = logs
             .Select(item => new AuditLogResponse(
                 item.AuditLogId.ToString(),
                 item.DateCreated,
                 item.UserId?.ToString() ?? string.Empty,
-                item.CreatedBy,
+                // CreatedBy can hold an action name (sign-in codes), so the linked user wins.
+                item.UserId.HasValue && userNames.TryGetValue(item.UserId.Value, out var userName) ? userName : item.CreatedBy,
                 string.Empty,
                 Category(item.ActionName),
                 item.EntityName,
@@ -60,7 +66,10 @@ public sealed class AuditLogController : ApiControllerBase
         bool Starts(params string[] prefixes) =>
             prefixes.Any(prefix => actionName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
 
-        if (Starts("Login", "Logout", "SignIn", "SignOut")) return "login";
+        bool Has(params string[] parts) =>
+            parts.Any(part => actionName.Contains(part, StringComparison.OrdinalIgnoreCase));
+
+        if (Has("Login", "Logout", "SignIn", "SignOut", "OtpSend", "RefreshToken")) return "login";
         if (Starts("Create", "Add", "Register")) return "create";
         if (Starts("Delete", "Remove")) return "delete";
         return Starts("Export", "Download") ? "export" : "update";

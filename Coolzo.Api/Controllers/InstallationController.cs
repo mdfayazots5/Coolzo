@@ -100,6 +100,7 @@ public sealed class InstallationController : ApiControllerBase
         return Success(response, "Installation order created successfully.");
     }
 
+    [Authorize(Policy = PermissionNames.ServiceRequestUpdate)]
     [HttpPost("orders/{installationOrderId:long}/survey-report")]
     [ProducesResponseType(typeof(ApiResponse<InstallationOrderResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<InstallationOrderResponse>>> SubmitSurveyReportAsync(
@@ -124,6 +125,7 @@ public sealed class InstallationController : ApiControllerBase
         return Success(response, "Survey report submitted successfully.");
     }
 
+    [Authorize(Policy = PermissionNames.ServiceRequestUpdate)]
     [HttpPost("orders/{installationOrderId:long}/commissioning-certificate")]
     [ProducesResponseType(typeof(ApiResponse<CommissioningCertificateResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<CommissioningCertificateResponse>>> CreateCommissioningCertificateAsync(

@@ -31,6 +31,8 @@ public sealed class CreateCustomerBookingCommandValidator : AbstractValidator<Cr
         RuleFor(request => request.IssueNotes).MaximumLength(512);
         RuleFor(request => request.EmergencySurchargeAmount).GreaterThanOrEqualTo(0).When(request => request.EmergencySurchargeAmount.HasValue);
         RuleFor(request => request.IdempotencyKey).MaximumLength(128);
+        RuleFor(request => request.Latitude).Must(latitude => latitude is null || (latitude >= -90 && latitude <= 90)).WithMessage("Latitude must be between -90 and 90.");
+        RuleFor(request => request.Longitude).Must(longitude => longitude is null || (longitude >= -180 && longitude <= 180)).WithMessage("Longitude must be between -180 and 180.");
         RuleFor(request => request.SourceChannel)
             .NotEmpty()
             .Must(BeValidSourceChannel)

@@ -1,3 +1,4 @@
+using Coolzo.Shared.Exceptions;
 using Coolzo.Application.Features.CustomerApp;
 using Coolzo.Application.Features.Booking.Commands.CreateCustomerBooking;
 using Coolzo.Application.Features.Booking.Commands.CreateGuestBooking;
@@ -147,6 +148,12 @@ public sealed class BookingController : ApiControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
+        // customers hold booking.read for their own bookings; they list them through my-bookings
+        if (User.IsInRole(RoleNames.Customer))
+        {
+            throw new AppException(ErrorCodes.Forbidden, "Customers can only see their own bookings.", 403);
+        }
+
         var response = await _sender.Send(
             new SearchBookingsQuery(bookingReference, customerMobile, bookingDate, serviceId, pageNumber, pageSize),
             cancellationToken);

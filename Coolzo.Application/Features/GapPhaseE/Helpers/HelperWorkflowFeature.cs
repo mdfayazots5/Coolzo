@@ -778,6 +778,11 @@ internal static class HelperWorkflowSupport
         ICurrentUserContext currentUserContext,
         CancellationToken cancellationToken)
     {
+        if (currentUserContext.Roles.Contains(RoleNames.Customer, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new AppException(ErrorCodes.Forbidden, "Helper records are not available to customers.", 403);
+        }
+
         if (!currentUserContext.Roles.Contains(RoleNames.Helper, StringComparer.OrdinalIgnoreCase))
         {
             return;

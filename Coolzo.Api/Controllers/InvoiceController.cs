@@ -1,3 +1,4 @@
+using Coolzo.Shared.Exceptions;
 using Coolzo.Application.Features.Billing.Commands.GenerateInvoiceFromQuotation;
 using Coolzo.Application.Features.Billing.Commands.RecordPayment;
 using Coolzo.Application.Features.Billing.Queries.GetCustomerInvoices;
@@ -71,6 +72,15 @@ public sealed class InvoiceController : ApiControllerBase
         [FromBody] InvoiceMarkPaidRequest request,
         CancellationToken cancellationToken)
     {
+        // no payment gateway is connected, so nothing proves that a customer has paid
+        if (User.IsInRole(RoleNames.Customer))
+        {
+            throw new AppException(
+                ErrorCodes.Forbidden,
+                "Online payment is not available yet. Please pay the technician or our office.",
+                403);
+        }
+
         var normalizedMethod = NormalizePaymentMethod(request.Method);
         var referenceNumber = string.IsNullOrWhiteSpace(request.Reference)
             ? $"MANUAL-{id}-{DateTime.UtcNow:yyyyMMddHHmmss}"

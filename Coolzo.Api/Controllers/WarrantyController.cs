@@ -1,3 +1,4 @@
+using Coolzo.Shared.Exceptions;
 using Coolzo.Shared.Constants;
 using Coolzo.Application.Features.Warranty.Queries.ListWarrantyRecords;
 using Coolzo.Application.Features.Warranty.Commands.CreateWarrantyClaim;
@@ -39,6 +40,12 @@ public sealed class WarrantyController : ApiControllerBase
     public async Task<ActionResult<ApiResponse<IReadOnlyCollection<WarrantyRecordResponse>>>> GetRecordsAsync(
         CancellationToken cancellationToken)
     {
+        // the list covers every customer
+        if (User.IsInRole(RoleNames.Customer))
+        {
+            throw new AppException(ErrorCodes.Forbidden, "Customers can only check their own warranty.", 403);
+        }
+
         var response = await _sender.Send(new ListWarrantyRecordsQuery(), cancellationToken);
 
         return Success(response);
