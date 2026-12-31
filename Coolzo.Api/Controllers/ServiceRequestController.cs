@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.OperationsDashboard.Queries.GetDashboardSummary;
 using Coolzo.Application.Features.ServiceRequest.Commands.CreateServiceRequestFromBooking;
 using Coolzo.Application.Features.ServiceRequest.Commands.SaveServiceRequestNote;
@@ -39,6 +40,7 @@ public sealed class ServiceRequestController : ApiControllerBase
         return Success(response, "Service request created successfully.");
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<ServiceRequestListItemResponse>>), StatusCodes.Status200OK)]
@@ -69,6 +71,7 @@ public sealed class ServiceRequestController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet("{serviceRequestId:long}")]
     [ProducesResponseType(typeof(ApiResponse<ServiceRequestDetailResponse>), StatusCodes.Status200OK)]

@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.GapPhaseA.CancellationRefund;
 using Coolzo.Contracts.Common;
 using Coolzo.Contracts.Requests.GapPhaseA;
@@ -73,6 +74,7 @@ public sealed class CancellationController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyCollection<CancellationListItemResponse>>), StatusCodes.Status200OK)]
@@ -102,6 +104,7 @@ public sealed class CancellationController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize]
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(ApiResponse<CancellationDetailResponse>), StatusCodes.Status200OK)]

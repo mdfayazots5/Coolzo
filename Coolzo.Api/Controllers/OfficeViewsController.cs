@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Contracts.Common;
 using Coolzo.Contracts.Responses.Office;
 using Coolzo.Domain.Entities;
@@ -41,6 +42,7 @@ public sealed class OfficeViewsController : ApiControllerBase
         return item is null ? NotFound() : Success(item);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet("job-reports")]
     public async Task<ActionResult<ApiResponse<IReadOnlyCollection<OfficeJobReportResponse>>>> ListJobReportsAsync(
@@ -55,6 +57,7 @@ public sealed class OfficeViewsController : ApiControllerBase
         return Success((IReadOnlyCollection<OfficeJobReportResponse>)response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet("job-reports/{id:long}")]
     public async Task<ActionResult<ApiResponse<OfficeJobReportResponse>>> GetJobReportAsync(long id, CancellationToken cancellationToken)
@@ -64,6 +67,7 @@ public sealed class OfficeViewsController : ApiControllerBase
         return report is null ? NotFound() : Success(ToJobReport(report, true));
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet("job-reports/quality-dashboard")]
     public async Task<ActionResult<ApiResponse<JobQualityResponse>>> GetJobQualityAsync(CancellationToken cancellationToken)
@@ -143,6 +147,7 @@ public sealed class OfficeViewsController : ApiControllerBase
     }
 
     // Tax on all invoices, split between parts and everything else by line value. No HSN codes are stored.
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [Authorize(Policy = PermissionNames.ReportRead)]
     [HttpGet("reports/tax-liability")]
     public async Task<ActionResult<ApiResponse<TaxLiabilityResponse>>> GetTaxLiabilityAsync(CancellationToken cancellationToken)

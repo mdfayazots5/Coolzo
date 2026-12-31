@@ -42,7 +42,7 @@ public sealed class RejectQuotationCommandHandler : IRequestHandler<RejectQuotat
         var quotationHeader = await _billingRepository.GetQuotationByIdForUpdateAsync(request.QuotationId, cancellationToken)
             ?? throw new AppException(ErrorCodes.NotFound, "The requested quotation could not be found.", 404);
 
-        await _billingAccessService.EnsureCustomerOwnershipAsync(quotationHeader.CustomerId, cancellationToken);
+        var onBehalf = await _billingAccessService.EnsureCustomerDecisionAccessAsync(quotationHeader.CustomerId, cancellationToken);
 
         if (quotationHeader.CurrentStatus != QuotationStatus.PendingCustomerApproval)
         {
@@ -55,13 +55,15 @@ public sealed class RejectQuotationCommandHandler : IRequestHandler<RejectQuotat
         quotationHeader.RejectedDateUtc = _currentDateTime.UtcNow;
         quotationHeader.UpdatedBy = _currentUserContext.UserName;
         quotationHeader.LastUpdated = _currentDateTime.UtcNow;
-        quotationHeader.BillingStatusHistories.Add(BuildHistory(quotationHeader, request.Remarks));
+        quotationHeader.BillingStatusHistories.Add(BuildHistory(quotationHeader, onBehalf
+            ? $"Recorded by office staff on the customer's behalf. {request.Remarks}".Trim()
+            : request.Remarks));
 
         await _auditLogRepository.AddAsync(
             new AuditLog
             {
                 UserId = _currentUserContext.UserId,
-                ActionName = "RejectQuotation",
+                ActionName = onBehalf ? "RejectQuotationOnBehalf" : "RejectQuotation",
                 EntityName = "QuotationHeader",
                 EntityId = quotationHeader.QuotationNumber,
                 TraceId = _currentUserContext.TraceId,

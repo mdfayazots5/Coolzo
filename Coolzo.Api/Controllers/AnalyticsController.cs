@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.Analytics.Queries.GetBookingAnalytics;
 using Coolzo.Application.Features.Analytics.Queries.GetCustomerAnalytics;
 using Coolzo.Application.Features.Analytics.Queries.GetInventoryAnalytics;
@@ -41,6 +42,7 @@ public sealed class AnalyticsController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [Authorize(Policy = PermissionNames.AnalyticsRead)]
     [HttpGet("revenue")]
     [ProducesResponseType(typeof(ApiResponse<RevenueAnalyticsResponse>), StatusCodes.Status200OK)]

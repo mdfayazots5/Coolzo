@@ -69,6 +69,19 @@ public sealed class BillingAccessService
         }
     }
 
+    // The customer decides on an estimate; office staff may record that decision for them.
+    // Returns true when a staff member is acting on the customer's behalf.
+    public async Task<bool> EnsureCustomerDecisionAccessAsync(long customerId, CancellationToken cancellationToken)
+    {
+        if (_currentUserContext.IsAuthenticated && HasAnyRole(AdminRoles))
+        {
+            return true;
+        }
+
+        await EnsureCustomerOwnershipAsync(customerId, cancellationToken);
+        return false;
+    }
+
     public async Task EnsureTechnicianOwnershipAsync(JobCard? jobCard, CancellationToken cancellationToken)
     {
         if (jobCard?.ServiceRequest is null)

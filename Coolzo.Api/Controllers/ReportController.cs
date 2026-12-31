@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.Analytics.Queries.GetRevenueAnalytics;
 using Coolzo.Application.Features.Billing.Queries.GetAccountsReceivableDashboard;
 using Coolzo.Application.Features.Reporting.Queries.GetReportByDateRange;
@@ -22,6 +23,7 @@ public sealed class ReportController : ApiControllerBase
         _sender = sender;
     }
 
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [HttpGet("finance-dashboard")]
     [ProducesResponseType(typeof(ApiResponse<FinanceDashboardKpiResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<FinanceDashboardKpiResponse>>> GetFinanceDashboardAsync(
@@ -59,6 +61,7 @@ public sealed class ReportController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [HttpGet("revenue")]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<object>>> GetRevenueAsync(
@@ -95,6 +98,7 @@ public sealed class ReportController : ApiControllerBase
         return Success<object>(trendResponse);
     }
 
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [HttpGet("collection-efficiency")]
     [ProducesResponseType(typeof(ApiResponse<IReadOnlyCollection<FinanceCollectionEfficiencyResponse>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<IReadOnlyCollection<FinanceCollectionEfficiencyResponse>>>> GetCollectionEfficiencyAsync(
@@ -122,6 +126,7 @@ public sealed class ReportController : ApiControllerBase
         return Success<IReadOnlyCollection<FinanceCollectionEfficiencyResponse>>(response);
     }
 
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [HttpGet("date-range")]
     [ProducesResponseType(typeof(ApiResponse<DateRangeReportResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<DateRangeReportResponse>>> GetDateRangeAsync(
@@ -137,6 +142,7 @@ public sealed class ReportController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.MarketingManager, RoleNames.InventoryManager)]
     [HttpGet("export")]
     [ProducesResponseType(typeof(ApiResponse<ReportExportResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<ReportExportResponse>>> ExportAsync(

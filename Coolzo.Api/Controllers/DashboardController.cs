@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.Dashboard.Queries.GetDashboardMetrics;
 using Coolzo.Application.Features.Dashboard.Queries.GetDashboardSummary;
 using Coolzo.Contracts.Common;
@@ -27,6 +29,11 @@ public sealed class DashboardController : ApiControllerBase
     {
         var response = await _sender.Send(new GetDashboardSummaryQuery(), cancellationToken);
 
+        if (HidesMoney())
+        {
+            response = response with { TotalRevenue = 0 };
+        }
+
         return Success(response);
     }
 
@@ -42,7 +49,14 @@ public sealed class DashboardController : ApiControllerBase
             new GetDashboardMetricsQuery(dateFrom, dateTo, trendBy),
             cancellationToken);
 
+        if (HidesMoney())
+        {
+            response = response with { RevenueSummary = new RevenueSummarySnapshotResponse(0, 0, 0, 0) };
+        }
+
         return Success(response);
     }
-}
 
+    private bool HidesMoney() => DenyRolesAttribute.IsDenied(
+        User.FindAll(ClaimTypes.Role).Select(claim => claim.Value), RoleNames.MarketingManager, RoleNames.InventoryManager);
+}

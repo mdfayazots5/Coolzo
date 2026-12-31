@@ -9,7 +9,10 @@ using Coolzo.Shared.Exceptions;
 using Coolzo.Shared.Models;
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Coolzo.Api.Middleware;
 
@@ -60,6 +63,19 @@ public sealed class GlobalExceptionMiddleware
                     context.TraceIdentifier,
                     appException.Errors.Select(error => new ApiError(error.Code, error.Message)).ToArray()));
         }
+        catch (DbUpdateException dbUpdateException) when (DescribeRefusal(dbUpdateException) is { } refusal)
+        {
+            _logger.LogWarning(dbUpdateException, "The database refused a value.");
+
+            context.Response.StatusCode = refusal.StatusCode;
+            await WriteResponseAsync(
+                context,
+                ApiResponseFactory.Failure<object?>(
+                    refusal.Code,
+                    refusal.Message,
+                    context.TraceIdentifier,
+                    new[] { new ApiError(refusal.Code, refusal.Message) }));
+        }
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
         {
             _logger.LogInformation("Request cancelled by client: {Method} {Path}", context.Request.Method, context.Request.Path);
@@ -79,6 +95,22 @@ public sealed class GlobalExceptionMiddleware
                     context.TraceIdentifier,
                     new[] { new ApiError(ErrorCodes.UnexpectedError, "An unexpected error occurred.") }));
         }
+    }
+
+    // A value that is too long or already taken is the caller's mistake, for fields that have no rule of their own.
+    private static (int StatusCode, string Code, string Message)? DescribeRefusal(DbUpdateException exception)
+    {
+        var tooLong = (StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailure, "One of the values is longer than allowed.");
+        var duplicate = (StatusCodes.Status409Conflict, ErrorCodes.DuplicateValue, "A record with this value already exists.");
+
+        return exception.InnerException switch
+        {
+            PostgresException { SqlState: PostgresErrorCodes.StringDataRightTruncation } => tooLong,
+            PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } => duplicate,
+            SqlException { Number: 2628 or 8152 } => tooLong,
+            SqlException { Number: 2601 or 2627 } => duplicate,
+            _ => null
+        };
     }
 
     private static Task WriteResponseAsync<T>(HttpContext context, ApiResponse<T> response)

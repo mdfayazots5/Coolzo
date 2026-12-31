@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.GapPhaseC.Installation;
 using Coolzo.Application.Features.GapPhaseA.Installation;
 using Coolzo.Contracts.Common;
@@ -49,6 +50,7 @@ public sealed class InstallationController : ApiControllerBase
         return Success(response, "Installation request created successfully.");
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<InstallationListItemResponse>>), StatusCodes.Status200OK)]
@@ -67,6 +69,7 @@ public sealed class InstallationController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize]
     [HttpGet("{installationId:long}")]
     [ProducesResponseType(typeof(ApiResponse<InstallationDetailResponse>), StatusCodes.Status200OK)]

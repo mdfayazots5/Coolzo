@@ -1,3 +1,4 @@
+using Coolzo.Api.Filters;
 using Coolzo.Application.Features.GapPhaseA.Lead;
 using Coolzo.Contracts.Common;
 using Coolzo.Contracts.Requests.GapPhaseA;
@@ -47,6 +48,7 @@ public sealed class LeadController : ApiControllerBase
         return Success(response, "Lead created successfully.");
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet("analytics")]
     [ProducesResponseType(typeof(ApiResponse<LeadAnalyticsResponse>), StatusCodes.Status200OK)]
@@ -60,6 +62,7 @@ public sealed class LeadController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet]
     [ProducesResponseType(typeof(ApiResponse<PagedResult<LeadListItemResponse>>), StatusCodes.Status200OK)]
@@ -80,6 +83,7 @@ public sealed class LeadController : ApiControllerBase
         return Success(response);
     }
 
+    [DenyRoles(RoleNames.Helper, RoleNames.Technician)]
     [Authorize(Policy = PermissionNames.ServiceRequestRead)]
     [HttpGet("{leadId:long}")]
     [ProducesResponseType(typeof(ApiResponse<LeadDetailResponse>), StatusCodes.Status200OK)]
