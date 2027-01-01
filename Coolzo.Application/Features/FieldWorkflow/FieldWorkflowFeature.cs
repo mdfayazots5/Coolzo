@@ -1357,8 +1357,11 @@ public sealed class CollectFieldJobPaymentCommandHandler : IRequestHandler<Colle
         var now = _currentDateTime.UtcNow;
         var actor = FieldWorkflowSupport.ResolveActor(_currentUserContext, "FieldWorkflow");
         var nextPaidAmount = invoiceHeader.PaidAmount + request.PaidAmount;
-        var nextStatus = _billingCalculationService.ResolvePaymentStatus(invoiceHeader.GrandTotalAmount, nextPaidAmount);
-        var nextBalanceAmount = _billingCalculationService.CalculateBalanceAmount(invoiceHeader.GrandTotalAmount, nextPaidAmount);
+        // From the current balance, so that credit notes stay deducted.
+        var nextBalanceAmount = Math.Max(0.00m, invoiceHeader.BalanceAmount - request.PaidAmount);
+        var nextStatus = nextBalanceAmount == 0.00m
+            ? InvoicePaymentStatus.Paid
+            : _billingCalculationService.ResolvePaymentStatus(invoiceHeader.GrandTotalAmount, nextPaidAmount);
         var paymentMethod = Enum.Parse<PaymentMethod>(request.PaymentMethod, true);
         var paymentTransaction = new PaymentTransaction
         {

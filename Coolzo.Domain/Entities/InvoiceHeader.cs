@@ -36,6 +36,8 @@ public sealed class InvoiceHeader : AuditableEntity
 
     public Customer? Customer { get; set; }
 
+    public ICollection<CreditNote> CreditNotes { get; set; } = new List<CreditNote>();
+
     public ICollection<InvoiceLine> Lines { get; set; } = new List<InvoiceLine>();
 
     public ICollection<PaymentTransaction> PaymentTransactions { get; set; } = new List<PaymentTransaction>();

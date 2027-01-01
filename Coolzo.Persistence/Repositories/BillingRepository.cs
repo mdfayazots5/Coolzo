@@ -27,6 +27,12 @@ public sealed class BillingRepository : IBillingRepository
             .FirstOrDefaultAsync(entity => entity.JobCardId == jobCardId, cancellationToken);
     }
 
+    public Task<JobCard?> GetJobCardByServiceRequestIdForUpdateAsync(long serviceRequestId, CancellationToken cancellationToken)
+    {
+        return BuildJobCardQuery(false)
+            .FirstOrDefaultAsync(entity => entity.ServiceRequestId == serviceRequestId, cancellationToken);
+    }
+
     public Task AddQuotationAsync(QuotationHeader quotationHeader, CancellationToken cancellationToken)
     {
         return _dbContext.QuotationHeaders.AddAsync(quotationHeader, cancellationToken).AsTask();
@@ -323,6 +329,7 @@ public sealed class BillingRepository : IBillingRepository
             .AsSplitQuery()
             .Include(entity => entity.Customer)
             .Include(entity => entity.Lines)
+            .Include(entity => entity.CreditNotes)
             .Include(entity => entity.PaymentTransactions)
                 .ThenInclude(transaction => transaction.PaymentReceipt)
             .Include(entity => entity.BillingStatusHistories)

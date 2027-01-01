@@ -1,4 +1,7 @@
+using Coolzo.Api.Filters;
+using Coolzo.Application.Features.DocumentFiles;
 using Coolzo.Application.Features.GapPhaseE.TechnicianOnboarding;
+using Coolzo.Shared.Exceptions;
 using Coolzo.Contracts.Common;
 using Coolzo.Contracts.Requests.GapPhaseA;
 using Coolzo.Contracts.Requests.GapPhaseE;
@@ -42,6 +45,50 @@ public sealed class TechnicianDocumentController : ApiControllerBase
     {
         var response = await _sender.Send(new GetTechnicianDocumentListQuery(technicianId), cancellationToken);
         return Success(response);
+    }
+
+    [Authorize(Policy = PermissionNames.UserUpdate)]
+    [HttpPost("{documentId:long}/file")]
+    [RequestSizeLimit(DocumentFileRules.MaxBytes + 64 * 1024)]
+    public async Task<ActionResult<ApiResponse<string>>> UploadFileAsync(
+        [FromRoute] long technicianId,
+        [FromRoute] long documentId,
+        IFormFile? file,
+        CancellationToken cancellationToken)
+    {
+        if (file is not null && file.Length > DocumentFileRules.MaxBytes)
+        {
+            throw new AppException(ErrorCodes.ValidationFailure, "The file must be 2 MB or smaller.", 400);
+        }
+
+        using var content = new MemoryStream();
+
+        if (file is not null)
+        {
+            await file.CopyToAsync(content, cancellationToken);
+        }
+
+        var response = await _sender.Send(
+            new UploadDocumentFileCommand(technicianId, documentId, file?.FileName, content.ToArray()),
+            cancellationToken);
+
+        return Success(response, "File uploaded.");
+    }
+
+    // Identity papers: office staff only, never another technician, helper or customer.
+    [DenyRoles(RoleNames.Technician, RoleNames.Helper, RoleNames.Customer)]
+    [Authorize(Policy = PermissionNames.TechnicianRead)]
+    [HttpGet("{documentId:long}/file")]
+    public async Task<IActionResult> DownloadFileAsync(
+        [FromRoute] long technicianId,
+        [FromRoute] long documentId,
+        CancellationToken cancellationToken)
+    {
+        var file = await _sender.Send(new GetDocumentFileQuery(technicianId, documentId), cancellationToken);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers.CacheControl = "no-store";
+
+        return File(file.FileContent, file.ContentType, file.FileName);
     }
 
     [Authorize(Policy = PermissionNames.UserUpdate)]

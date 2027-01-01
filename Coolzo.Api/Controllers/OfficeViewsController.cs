@@ -274,12 +274,19 @@ public sealed class OfficeViewsController : ApiControllerBase
             .Include(item => item.JobCard).ThenInclude(item => item!.PartConsumptions).ThenInclude(item => item.Item)
             .Include(item => item.Photos)
             .Include(item => item.Signatures)
+            .Include(item => item.Reviews)
             .Where(item => !item.IsDeleted);
     }
 
     // The list leaves out the signature image; only the report itself carries it.
     private static OfficeJobReportResponse ToJobReport(JobReport report, bool withSignature)
     {
+        var reviews = report.Reviews
+            .Where(item => !item.IsDeleted)
+            .OrderByDescending(item => item.JobReportReviewId)
+            .ToArray();
+        var latest = reviews.FirstOrDefault();
+
         return new OfficeJobReportResponse(
             report.JobReportId.ToString(),
             report.ServiceRequestId.ToString(),
@@ -307,6 +314,13 @@ public sealed class OfficeViewsController : ApiControllerBase
             withSignature ? report.Signatures.OrderByDescending(item => item.SignedAtUtc).FirstOrDefault()?.SignatureDataUrl ?? string.Empty : string.Empty,
             report.QualityScore,
             report.IsQualityReviewed,
-            report.IsQualityReviewed ? "approved" : "pending_review");
+            latest is null
+                ? report.IsQualityReviewed ? "approved" : "pending_review"
+                : latest.ReviewStatus.ToString().ToLowerInvariant(),
+            latest?.CreatedBy,
+            latest?.Reason,
+            reviews
+                .Select(item => new OfficeReportReviewResponse(item.ReviewStatus.ToString().ToLowerInvariant(), item.Reason, item.CreatedBy, item.ReviewedOnUtc))
+                .ToArray());
     }
 }

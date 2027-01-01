@@ -38,6 +38,8 @@ public sealed class JobReport : AuditableEntity
 
     public ICollection<JobPhoto> Photos { get; set; } = new List<JobPhoto>();
 
+    public ICollection<JobReportReview> Reviews { get; set; } = new List<JobReportReview>();
+
     public ICollection<CustomerSignature> Signatures { get; set; } = new List<CustomerSignature>();
 }
 

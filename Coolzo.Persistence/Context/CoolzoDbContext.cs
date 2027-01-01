@@ -13,6 +13,14 @@ public sealed class CoolzoDbContext : DbContext
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<JobReportReview> JobReportReviews => Set<JobReportReview>();
+
+    public DbSet<TechnicianDocumentFile> TechnicianDocumentFiles => Set<TechnicianDocumentFile>();
+
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
+
+    public DbSet<InvoiceVersion> InvoiceVersions => Set<InvoiceVersion>();
+
     public DbSet<AcType> AcTypes => Set<AcType>();
 
     public DbSet<Brand> Brands => Set<Brand>();

@@ -103,12 +103,18 @@ public sealed class AdminConfigurationRepository : IAdminConfigurationRepository
 
     public Task<HolidayConfiguration?> GetHolidayByDateAsync(DateOnly holidayDate, long? excludedId, CancellationToken cancellationToken)
     {
-        return _dbContext.HolidayConfigurations.FirstOrDefaultAsync(
-            entity =>
+        // A holiday marked "every year" covers the same day and month in any year.
+        return _dbContext.HolidayConfigurations
+            .Where(entity =>
                 !entity.IsDeleted &&
-                entity.HolidayDate == holidayDate &&
-                (!excludedId.HasValue || entity.HolidayConfigurationId != excludedId.Value),
-            cancellationToken);
+                (entity.HolidayDate == holidayDate ||
+                    (entity.IsRecurringAnnually &&
+                        entity.HolidayDate.Month == holidayDate.Month &&
+                        entity.HolidayDate.Day == holidayDate.Day)) &&
+                (!excludedId.HasValue || entity.HolidayConfigurationId != excludedId.Value))
+            .OrderByDescending(entity => entity.IsActive)
+            .ThenByDescending(entity => entity.HolidayDate == holidayDate)
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     public Task<HolidayConfiguration?> GetHolidayByIdAsync(long holidayConfigurationId, CancellationToken cancellationToken)

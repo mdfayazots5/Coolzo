@@ -7,6 +7,7 @@
     <!-- No wwwroot / no Razor static assets: object storage is served via FileSystem (App_Data) or R2.
          Disabling static web assets stops the dev StaticWebAssets loader from requiring a wwwroot folder. -->
     <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
+    <UserSecretsId>coolzo-api-local</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

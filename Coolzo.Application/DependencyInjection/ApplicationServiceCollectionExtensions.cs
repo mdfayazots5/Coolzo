@@ -45,6 +45,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<RefundApprovalRulesService>();
         services.AddScoped<CustomerAbsentOrchestrationService>();
         services.AddScoped<BillingAccessService>();
+        services.AddScoped<Coolzo.Application.Features.Billing.Adjustments.InvoiceAdjustmentService>();
         services.AddScoped<IJobCardFactory, JobCardFactory>();
         services.AddScoped<InventoryAccessService>();
         services.AddScoped<InventoryCatalogService>();

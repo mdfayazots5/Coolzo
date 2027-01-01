@@ -338,7 +338,8 @@ public sealed class InventoryController : ApiControllerBase
                 MapReferenceType(item.TransactionType),
                 item.TransactionDateUtc,
                 item.Technician?.TechnicianName ?? item.CreatedBy,
-                string.IsNullOrWhiteSpace(item.Remarks) ? null : item.Remarks))
+                string.IsNullOrWhiteSpace(item.Remarks) ? null : item.Remarks,
+                IsStockReduction(item.TransactionType) ? -Math.Abs(item.Quantity) : Math.Abs(item.Quantity)))
             .ToArray();
 
         return Success<IReadOnlyCollection<InventoryStockMovementResponse>>(response);
@@ -784,6 +785,79 @@ public sealed class InventoryController : ApiControllerBase
         return Success(MapSupplier(supplier), "Supplier created successfully.");
     }
 
+    [HttpPut("suppliers/{id:long}")]
+    [Authorize(Policy = PermissionNames.ItemCreate)]
+    [ProducesResponseType(typeof(ApiResponse<InventorySupplierResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<InventorySupplierResponse>>> UpdateSupplierAsync(
+        [FromRoute] long id,
+        [FromBody] InventorySupplierCreateRequest request,
+        CancellationToken cancellationToken)
+    {
+        var supplier = await GetSupplierForChangeAsync(id, cancellationToken);
+        var supplierName = request.Name.Trim();
+
+        if (await _dbContext.Suppliers.AsNoTracking().AnyAsync(
+            item => !item.IsDeleted && item.SupplierId != id && item.SupplierName.ToLower() == supplierName.ToLower(),
+            cancellationToken))
+        {
+            throw new AppException(ErrorCodes.DuplicateValue, "A supplier with this name already exists.", 409);
+        }
+
+        supplier.SupplierName = supplierName;
+        supplier.ContactPerson = request.ContactPerson?.Trim() ?? string.Empty;
+        supplier.MobileNumber = request.Phone?.Trim() ?? string.Empty;
+        supplier.EmailAddress = request.Email?.Trim() ?? string.Empty;
+        StampSupplierChange(supplier, "UpdateSupplier");
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Success(MapSupplier(supplier), "Supplier updated successfully.");
+    }
+
+    [HttpDelete("suppliers/{id:long}")]
+    [Authorize(Policy = PermissionNames.ItemCreate)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<object>>> DeleteSupplierAsync(
+        [FromRoute] long id,
+        CancellationToken cancellationToken)
+    {
+        var supplier = await GetSupplierForChangeAsync(id, cancellationToken);
+
+        supplier.IsDeleted = true;
+        supplier.IsActive = false;
+        supplier.DeletedBy = User.Identity?.Name ?? "System";
+        supplier.DateDeleted = DateTime.UtcNow;
+        StampSupplierChange(supplier, "DeleteSupplier");
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Success<object>(new { id = supplier.SupplierId.ToString() }, "Supplier removed successfully.");
+    }
+
+    private async Task<Supplier> GetSupplierForChangeAsync(long id, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Suppliers.FirstOrDefaultAsync(item => item.SupplierId == id && !item.IsDeleted, cancellationToken)
+            ?? throw new AppException(ErrorCodes.NotFound, "The requested supplier could not be found.", 404);
+    }
+
+    private void StampSupplierChange(Supplier supplier, string actionName)
+    {
+        var actorName = User.Identity?.Name ?? "System";
+
+        supplier.UpdatedBy = actorName;
+        supplier.LastUpdated = DateTime.UtcNow;
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            ActionName = actionName,
+            EntityName = "Supplier",
+            EntityId = supplier.SupplierId.ToString(),
+            TraceId = HttpContext.TraceIdentifier,
+            StatusName = "Success",
+            NewValues = supplier.SupplierName,
+            CreatedBy = actorName,
+            DateCreated = DateTime.UtcNow,
+            IPAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "127.0.0.1",
+        });
+    }
+
     private async Task<WarehouseStockResponse?> GetPrimaryWarehouseStockAsync(CancellationToken cancellationToken)
     {
         var warehouses = await _sender.Send(new GetWarehousesQuery(null, true), cancellationToken);
@@ -1125,6 +1199,14 @@ public sealed class InventoryController : ApiControllerBase
         };
     }
 
+    private static bool IsStockReduction(StockTransactionType transactionType)
+    {
+        return transactionType is StockTransactionType.AdjustmentOut
+            or StockTransactionType.TransferOut
+            or StockTransactionType.JobConsumption
+            or StockTransactionType.ReturnOut;
+    }
+
     private static InventorySupplierResponse MapSupplier(Supplier supplier)
     {
         return new InventorySupplierResponse(
@@ -1226,7 +1308,8 @@ public sealed record InventoryStockMovementResponse(
     string ReferenceType,
     DateTime Timestamp,
     string Actor,
-    string? Notes);
+    string? Notes,
+    decimal SignedQuantity);
 
 public sealed record InventorySupplierResponse(
     string Id,

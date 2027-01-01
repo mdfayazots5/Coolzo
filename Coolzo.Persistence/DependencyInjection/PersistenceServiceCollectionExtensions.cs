@@ -74,6 +74,9 @@ public static class PersistenceServiceCollectionExtensions
         services.AddScoped<IPublishedSnapshotRepository, PublishedSnapshotRepository>();
         services.AddScoped<IScreenImageSlotRepository, ScreenImageSlotRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IJobReportReviewRepository, JobReportReviewRepository>();
+        services.AddScoped<ITechnicianDocumentFileRepository, TechnicianDocumentFileRepository>();
+        services.AddScoped<IInvoiceAdjustmentRepository, InvoiceAdjustmentRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
 

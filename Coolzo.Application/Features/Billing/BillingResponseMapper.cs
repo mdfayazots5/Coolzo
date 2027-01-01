@@ -130,7 +130,21 @@ internal static class BillingResponseMapper
                 .ThenBy(history => history.BillingStatusHistoryId)
                 .Select(ToBillingStatusHistoryResponse)
                 .ToArray(),
-            booking?.BookingReference ?? string.Empty);
+            booking?.BookingReference ?? string.Empty,
+            invoiceHeader.CreditNotes.Where(note => !note.IsDeleted).Sum(note => note.TotalAmount),
+            invoiceHeader.CreditNotes
+                .Where(note => !note.IsDeleted)
+                .OrderBy(note => note.IssuedOnUtc)
+                .Select(note => new CreditNoteResponse(
+                    note.CreditNoteId,
+                    note.CreditNoteNumber,
+                    note.TaxableAmount,
+                    note.TaxAmount,
+                    note.TotalAmount,
+                    note.Reason,
+                    note.IssuedOnUtc,
+                    note.CreatedBy))
+                .ToArray());
     }
 
     public static PaymentTransactionResponse ToPaymentTransactionResponse(PaymentTransaction paymentTransaction)

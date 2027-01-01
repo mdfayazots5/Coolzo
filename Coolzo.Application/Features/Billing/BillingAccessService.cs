@@ -49,6 +49,17 @@ public sealed class BillingAccessService
         throw new AppException(ErrorCodes.Forbidden, "The current user cannot generate invoices.", 403);
     }
 
+    // Edits, discounts and credit notes change money and GST: administrators only.
+    public void EnsureMoneyAdjustmentAccess()
+    {
+        if (HasAnyRole([RoleNames.SuperAdmin, RoleNames.Admin]))
+        {
+            return;
+        }
+
+        throw new AppException(ErrorCodes.Forbidden, "Only a SuperAdmin or Admin can change an invoice.", 403);
+    }
+
     public bool HasPaymentCollectAccess()
     {
         return HasAnyRole(AdminRoles) || _currentUserContext.Permissions.Contains(PermissionNames.PaymentCollect);

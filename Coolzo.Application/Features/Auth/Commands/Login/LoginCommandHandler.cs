@@ -3,6 +3,7 @@ using Coolzo.Application.Common.Security;
 using Coolzo.Application.Features.Auth.Commands.AuthSession;
 using Coolzo.Contracts.Responses.Auth;
 using Coolzo.Domain.Entities;
+using Coolzo.Domain.Enums;
 using Coolzo.Shared.Constants;
 using Coolzo.Shared.Exceptions;
 using Coolzo.Shared.Models;
@@ -110,6 +111,13 @@ public sealed class LoginCommandHandler : IRequestHandler<LoginCommand, AuthToke
             ? customerAccount is not null &&
                 await _customerPasswordPolicyService.VerifyPasswordAsync(user, request.Password, cancellationToken)
             : _passwordHasher.VerifyPassword(user.PasswordHash, request.Password);
+
+        // The shared default password proves nothing: it signs a customer in only right after the office reset it.
+        if (passwordIsValid && isCustomerUser && user.PasswordResetSource != CustomerPasswordChangeSource.AdminReset)
+        {
+            var policy = await _customerPasswordPolicyService.ResolvePolicyAsync(cancellationToken);
+            passwordIsValid = !string.Equals(request.Password, policy.FixedDefaultPassword, StringComparison.Ordinal);
+        }
 
         if (!passwordIsValid)
         {

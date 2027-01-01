@@ -1,4 +1,8 @@
+using Coolzo.Api.Filters;
 using Coolzo.Api.Mapping;
+using Coolzo.Application.Features.Auth.Commands.ChangeStaffPassword;
+using Coolzo.Application.Features.Auth.Commands.RegisterCustomerWithPassword;
+using Coolzo.Contracts.Responses.CustomerAuth;
 using Coolzo.Application.Features.CustomerApp;
 using Coolzo.Application.Features.Auth.Commands.AuthSession;
 using Coolzo.Application.Features.CustomerAuth.Commands.ChangeCustomerPassword;
@@ -60,6 +64,24 @@ public sealed class AuthController : ApiControllerBase
         var response = await _sender.Send(new LoginCommand(request.UserNameOrEmail, request.Password), cancellationToken);
 
         return Success(response, "Login completed successfully.");
+    }
+
+    [AllowAnonymous]
+    [HttpPost("register")]
+    [ProducesResponseType(typeof(ApiResponse<CustomerAccountResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<CustomerAccountResponse>>> RegisterAsync(
+        [FromBody] RegisterCustomerRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(
+            new RegisterCustomerWithPasswordCommand(
+                request.CustomerName,
+                request.MobileNumber,
+                request.EmailAddress,
+                request.Password ?? string.Empty),
+            cancellationToken);
+
+        return Success(response, "Customer registration completed successfully.");
     }
 
     [AllowAnonymous]
@@ -182,6 +204,22 @@ public sealed class AuthController : ApiControllerBase
     }
 
     [Authorize]
+    // field staff sign in with a PIN held in the same place, so a manager resets it for them
+    [DenyRoles(RoleNames.Customer, RoleNames.Technician, RoleNames.Helper)]
+    [HttpPost("staff/change-password")]
+    [ProducesResponseType(typeof(ApiResponse<AuthActionResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<AuthActionResponse>>> ChangeStaffPasswordAsync(
+        [FromBody] ChangeStaffPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(
+            new ChangeStaffPasswordCommand(request.CurrentPassword, request.NewPassword),
+            cancellationToken);
+
+        return Success(response, response.Message);
+    }
+
+    [Authorize]
     [HttpPost("logout")]
     [ProducesResponseType(typeof(ApiResponse<AuthActionResponse>), StatusCodes.Status200OK)]
     public async Task<ActionResult<ApiResponse<AuthActionResponse>>> LogoutAsync(
@@ -238,3 +276,5 @@ public sealed class AuthController : ApiControllerBase
         return Success(response, response.Message);
     }
 }
+
+public sealed record ChangeStaffPasswordRequest(string CurrentPassword, string NewPassword);

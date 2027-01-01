@@ -23,4 +23,6 @@ public sealed record InvoiceDetailResponse(
     IReadOnlyCollection<InvoiceLineResponse> Lines,
     IReadOnlyCollection<PaymentTransactionResponse> Payments,
     IReadOnlyCollection<BillingStatusHistoryResponse> BillingHistory,
-    string BookingReference);
+    string BookingReference,
+    decimal CreditedAmount,
+    IReadOnlyCollection<CreditNoteResponse> CreditNotes);

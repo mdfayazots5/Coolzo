@@ -27,4 +27,16 @@ public sealed class SystemHealthController : ApiControllerBase
 
         return Success(response);
     }
+
+    [HttpGet("alerts")]
+    [ProducesResponseType(typeof(ApiResponse<PagedResult<SystemAlertListItem>>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<PagedResult<SystemAlertListItem>>>> GetOpenAlertsAsync(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var response = await _sender.Send(new GetOpenSystemAlertsQuery(pageNumber, pageSize), cancellationToken);
+
+        return Success(response);
+    }
 }

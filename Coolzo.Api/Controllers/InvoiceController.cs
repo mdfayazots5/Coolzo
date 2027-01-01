@@ -1,5 +1,8 @@
 using Coolzo.Shared.Exceptions;
+using Coolzo.Application.Features.Billing.Adjustments;
+using Coolzo.Application.Features.Billing.Commands.CreateManualInvoice;
 using Coolzo.Application.Features.Billing.Commands.GenerateInvoiceFromQuotation;
+using Coolzo.Contracts.Requests.Billing;
 using Coolzo.Application.Features.Billing.Commands.RecordPayment;
 using Coolzo.Application.Features.Billing.Queries.GetCustomerInvoices;
 using Coolzo.Application.Features.Billing.Queries.GetInvoiceById;
@@ -35,6 +38,26 @@ public sealed class InvoiceController : ApiControllerBase
         var response = await _sender.Send(new GenerateInvoiceFromQuotationCommand(quotationId, idempotencyKey), cancellationToken);
 
         return Success(response, "Invoice generated successfully.");
+    }
+
+    [Authorize(Policy = PermissionNames.InvoiceCreate)]
+    [HttpPost]
+    [ProducesResponseType(typeof(ApiResponse<InvoiceDetailResponse>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ApiResponse<InvoiceDetailResponse>>> CreateManualAsync(
+        [FromBody] CreateManualInvoiceRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(
+            new CreateManualInvoiceCommand(
+                request.ServiceRequestId,
+                request.CustomerId,
+                request.Lines,
+                request.DiscountAmount,
+                request.TaxPercentage,
+                request.Remarks),
+            cancellationToken);
+
+        return Success(response, "Invoice created successfully.");
     }
 
     [Authorize(Policy = PermissionNames.InvoiceRead)]
@@ -105,6 +128,53 @@ public sealed class InvoiceController : ApiControllerBase
         return Success(updated, "Invoice payment recorded successfully.");
     }
 
+    [Authorize(Roles = RoleNames.SuperAdmin + "," + RoleNames.Admin)]
+    [HttpPut("{id:long}")]
+    public async Task<ActionResult<ApiResponse<InvoiceDetailResponse>>> EditAsync(
+        [FromRoute] long id,
+        [FromBody] EditInvoiceRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(new EditInvoiceCommand(id, request.Lines ?? [], request.Reason ?? string.Empty), cancellationToken);
+
+        return Success(response, "Invoice updated.");
+    }
+
+    [Authorize(Roles = RoleNames.SuperAdmin + "," + RoleNames.Admin)]
+    [HttpPatch("{id:long}/apply-discount")]
+    public async Task<ActionResult<ApiResponse<InvoiceDetailResponse>>> ApplyDiscountAsync(
+        [FromRoute] long id,
+        [FromBody] InvoiceAmountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(new ApplyInvoiceDiscountCommand(id, request.Amount, request.Reason ?? string.Empty), cancellationToken);
+
+        return Success(response, "Discount applied.");
+    }
+
+    [Authorize(Roles = RoleNames.SuperAdmin + "," + RoleNames.Admin)]
+    [HttpPost("{id:long}/credit-note")]
+    public async Task<ActionResult<ApiResponse<InvoiceDetailResponse>>> IssueCreditNoteAsync(
+        [FromRoute] long id,
+        [FromBody] InvoiceAmountRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(new IssueCreditNoteCommand(id, request.Amount, request.Reason ?? string.Empty), cancellationToken);
+
+        return Success(response, "Credit note issued.");
+    }
+
+    [Authorize(Policy = PermissionNames.InvoiceRead)]
+    [HttpGet("{id:long}/version-history")]
+    public async Task<ActionResult<ApiResponse<IReadOnlyCollection<InvoiceVersionResponse>>>> GetVersionHistoryAsync(
+        [FromRoute] long id,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(new GetInvoiceVersionsQuery(id), cancellationToken);
+
+        return Success(response);
+    }
+
     [Authorize]
     [HttpGet("{id:long}/pdf")]
     public async Task<IActionResult> DownloadPdfAsync(
@@ -121,7 +191,7 @@ public sealed class InvoiceController : ApiControllerBase
             $"Status: {invoice.CurrentStatus}",
             $"Subtotal: INR {invoice.SubTotalAmount:0.00}",
             $"Discount: INR {invoice.DiscountAmount:0.00}",
-            $"Tax: INR {invoice.TaxAmount:0.00}",
+            $"GST ({invoice.TaxPercentage:0.##}%): INR {invoice.TaxAmount:0.00}",
             $"Total: INR {invoice.GrandTotalAmount:0.00}",
             $"Paid: INR {invoice.PaidAmount:0.00}",
             $"Outstanding: INR {invoice.BalanceAmount:0.00}"
@@ -130,6 +200,11 @@ public sealed class InvoiceController : ApiControllerBase
         foreach (var line in invoice.Lines)
         {
             lines.Add($"- {line.LineDescription}: INR {line.LineAmount:0.00}");
+        }
+
+        foreach (var note in invoice.CreditNotes)
+        {
+            lines.Add($"Credit note {note.CreditNoteNumber}: INR {note.TotalAmount:0.00} (GST INR {note.TaxAmount:0.00})");
         }
 
         var fileBytes = SimplePdfDocumentBuilder.Build(lines);
@@ -168,8 +243,20 @@ public sealed class InvoiceController : ApiControllerBase
     }
 }
 
+public sealed record EditInvoiceRequest(IReadOnlyCollection<QuotationLineRequest>? Lines, string? Reason);
+
+public sealed record InvoiceAmountRequest(decimal Amount, string? Reason);
+
 public sealed record InvoiceMarkPaidRequest(
     decimal Amount,
     string Method,
     string? Reference,
     string? Notes);
+
+public sealed record CreateManualInvoiceRequest(
+    long ServiceRequestId,
+    long CustomerId,
+    IReadOnlyCollection<QuotationLineRequest> Lines,
+    decimal DiscountAmount,
+    decimal TaxPercentage,
+    string? Remarks);

@@ -9,6 +9,8 @@ public interface IBillingRepository
 
     Task<JobCard?> GetJobCardByIdForUpdateAsync(long jobCardId, CancellationToken cancellationToken);
 
+    Task<JobCard?> GetJobCardByServiceRequestIdForUpdateAsync(long serviceRequestId, CancellationToken cancellationToken);
+
     Task AddQuotationAsync(QuotationHeader quotationHeader, CancellationToken cancellationToken);
 
     Task AddQuotationLineAsync(QuotationLine quotationLine, CancellationToken cancellationToken);

@@ -39,7 +39,12 @@ public sealed record OfficeJobReportResponse(
     string CustomerSignature,
     decimal QualityScore,
     bool Reviewed,
-    string Status);
+    string Status,
+    string? ReviewedBy,
+    string? ReviewNotes,
+    IReadOnlyCollection<OfficeReportReviewResponse> ReviewHistory);
+
+public sealed record OfficeReportReviewResponse(string Status, string Reason, string ReviewedBy, DateTime ReviewedOnUtc);
 
 public sealed record TechnicianScoreResponse(string Name, int Score);
 
