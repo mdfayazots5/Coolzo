@@ -369,6 +369,7 @@ public sealed class CheckInHelperAttendanceCommandHandler : IRequestHandler<Chec
 
     public async Task<IReadOnlyCollection<HelperAttendanceResponse>> Handle(CheckInHelperAttendanceCommand request, CancellationToken cancellationToken)
     {
+        HelperWorkflowSupport.EnsureNotAnotherFieldUser(_currentUserContext);
         await HelperWorkflowSupport.EnsureHelperAccessAsync(request.HelperProfileId, _repository, _currentUserContext, cancellationToken);
 
         var helperProfile = await _repository.GetHelperProfileAsync(request.HelperProfileId, asNoTracking: true, cancellationToken)
@@ -443,6 +444,7 @@ public sealed class CheckOutHelperAttendanceCommandHandler : IRequestHandler<Che
 
     public async Task<IReadOnlyCollection<HelperAttendanceResponse>> Handle(CheckOutHelperAttendanceCommand request, CancellationToken cancellationToken)
     {
+        HelperWorkflowSupport.EnsureNotAnotherFieldUser(_currentUserContext);
         await HelperWorkflowSupport.EnsureHelperAccessAsync(request.HelperProfileId, _repository, _currentUserContext, cancellationToken);
 
         var helperProfile = await _repository.GetHelperProfileAsync(request.HelperProfileId, asNoTracking: true, cancellationToken)
@@ -770,6 +772,16 @@ internal static class HelperWorkflowSupport
             DateCreated = now,
             IPAddress = currentUserContext.IPAddress
         };
+    }
+
+    // A technician marks only their own attendance, never a helper's.
+    public static void EnsureNotAnotherFieldUser(ICurrentUserContext currentUserContext)
+    {
+        if (currentUserContext.Roles.Contains(RoleNames.Technician, StringComparer.OrdinalIgnoreCase) &&
+            !currentUserContext.Roles.Contains(RoleNames.Helper, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new AppException(ErrorCodes.Forbidden, "Helpers mark their own attendance.", 403);
+        }
     }
 
     public static async Task EnsureHelperAccessAsync(

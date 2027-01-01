@@ -61,6 +61,8 @@ internal static class PermissionModuleMatrixMapper
         {
             Clear(matrix);
             Add(matrix, "jobs", "view", "edit");
+            // their own check-in and check-out
+            Add(matrix, "attendance", "view", "create");
             Add(matrix, "profile", "view", "edit");
 
             return ToResponse(matrix);
