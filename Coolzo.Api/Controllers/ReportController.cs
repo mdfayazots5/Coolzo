@@ -92,7 +92,8 @@ public sealed class ReportController : ApiControllerBase
             .Select(item => new FinanceRevenueTrendResponse(
                 item.PeriodLabel,
                 item.Value,
-                Math.Round(item.Value * 1.08m, 2)))
+                // No revenue target is stored. The field stays for the contract; 0 means none.
+                0m))
             .ToArray();
 
         return Success<object>(trendResponse);

@@ -111,6 +111,20 @@ public sealed class AdminConfigurationRepository : IAdminConfigurationRepository
             cancellationToken);
     }
 
+    public Task<HolidayConfiguration?> GetHolidayByIdAsync(long holidayConfigurationId, CancellationToken cancellationToken)
+    {
+        return _dbContext.HolidayConfigurations.FirstOrDefaultAsync(
+            entity => !entity.IsDeleted && entity.HolidayConfigurationId == holidayConfigurationId,
+            cancellationToken);
+    }
+
+    public Task<HolidayConfiguration?> GetRemovedHolidayByDateAsync(DateOnly holidayDate, CancellationToken cancellationToken)
+    {
+        return _dbContext.HolidayConfigurations.FirstOrDefaultAsync(
+            entity => entity.IsDeleted && entity.HolidayDate == holidayDate,
+            cancellationToken);
+    }
+
     public async Task<IReadOnlyCollection<HolidayConfiguration>> SearchHolidaysAsync(int? year, bool? isActive, CancellationToken cancellationToken)
     {
         var query = _dbContext.HolidayConfigurations

@@ -59,18 +59,33 @@ public sealed class CreateHolidayConfigurationCommandHandler : IRequestHandler<C
             throw new AppException(ErrorCodes.DuplicateValue, "A holiday already exists for the requested date.", 409);
         }
 
-        var entity = new HolidayConfiguration
+        // the date is unique in the database, so a removed holiday on the same date is brought back
+        var removed = await _adminConfigurationRepository.GetRemovedHolidayByDateAsync(request.HolidayDate, cancellationToken);
+        var entity = removed ?? new HolidayConfiguration
         {
             HolidayDate = request.HolidayDate,
-            HolidayName = request.HolidayName.Trim(),
-            IsRecurringAnnually = request.IsRecurringAnnually,
-            IsActive = request.IsActive,
             CreatedBy = _currentUserContext.UserName,
-            DateCreated = _currentDateTime.UtcNow,
-            IPAddress = _currentUserContext.IPAddress
+            DateCreated = _currentDateTime.UtcNow
         };
 
-        await _adminConfigurationRepository.AddHolidayAsync(entity, cancellationToken);
+        entity.HolidayName = request.HolidayName.Trim();
+        entity.IsRecurringAnnually = request.IsRecurringAnnually;
+        entity.IsActive = request.IsActive;
+        entity.IPAddress = _currentUserContext.IPAddress;
+
+        if (removed is null)
+        {
+            await _adminConfigurationRepository.AddHolidayAsync(entity, cancellationToken);
+        }
+        else
+        {
+            entity.IsDeleted = false;
+            entity.DateDeleted = null;
+            entity.DeletedBy = null;
+            entity.UpdatedBy = _currentUserContext.UserName;
+            entity.LastUpdated = _currentDateTime.UtcNow;
+        }
+
         await _adminActivityLogger.WriteAsync(
             "CreateHolidayConfiguration",
             nameof(HolidayConfiguration),

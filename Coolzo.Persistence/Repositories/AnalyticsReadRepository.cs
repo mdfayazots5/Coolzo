@@ -312,7 +312,9 @@ public sealed class AnalyticsReadRepository : IAnalyticsReadRepository
                          THEN EXTRACT(EPOCH FROM (jc.""WorkCompletedDateUtc"" - jc.""WorkStartedDateUtc"")) / 3600.0 END
                 )::NUMERIC, 2), 0)::NUMERIC(18,2) AS ""AverageCompletionHours"",
                 (SELECT COUNT(*) FROM public.""tblServiceRequestAssignment"" cw
+                 JOIN public.""tblServiceRequest"" cwsr ON cwsr.""ServiceRequestId"" = cw.""ServiceRequestId""
                  WHERE cw.""TechnicianId"" = t.""TechnicianId""
+                   AND cwsr.""CurrentStatus"" NOT IN (8, 9)
                    AND cw.""IsActiveAssignment"" AND NOT COALESCE(cw.""IsDeleted"", FALSE))::BIGINT AS ""CurrentWorkload""
             FROM public.""tblTechnician"" t
             LEFT JOIN public.""tblServiceRequestAssignment"" sra

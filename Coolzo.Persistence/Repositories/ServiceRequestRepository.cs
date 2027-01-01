@@ -140,6 +140,7 @@ public sealed class ServiceRequestRepository : IServiceRequestRepository
             ServiceRequestStatus.WorkCompletedPendingSubmission
         };
         var activeAssignments = serviceRequests
+            .Where(serviceRequest => serviceRequest.CurrentStatus != ServiceRequestStatus.Cancelled)
             .SelectMany(serviceRequest => serviceRequest.Assignments
                 .Where(assignment => assignment.IsActiveAssignment && !assignment.IsDeleted)
                 .Select(assignment => new

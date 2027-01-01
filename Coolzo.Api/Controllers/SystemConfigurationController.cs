@@ -1,4 +1,6 @@
 using Coolzo.Application.Features.SystemConfiguration.Commands.CreateBusinessHourConfiguration;
+using Coolzo.Application.Features.SystemConfiguration.Commands.UpdateHolidayConfiguration;
+using Coolzo.Application.Features.SystemConfiguration.Commands.DeleteHolidayConfiguration;
 using Coolzo.Application.Features.SystemConfiguration.Commands.CreateHolidayConfiguration;
 using Coolzo.Application.Features.SystemConfiguration.Commands.CreateSystemConfiguration;
 using Coolzo.Application.Features.SystemConfiguration.Commands.UpdateSystemConfiguration;
@@ -144,5 +146,30 @@ public sealed class SystemConfigurationController : ApiControllerBase
             cancellationToken);
 
         return Success(response, "Holiday created successfully.");
+    }
+
+    [HttpPut("holidays/{holidayConfigurationId:long}")]
+    [Authorize(Policy = PermissionNames.ConfigurationManage)]
+    public async Task<ActionResult<ApiResponse<HolidayConfigurationResponse>>> UpdateHolidayAsync(
+        [FromRoute] long holidayConfigurationId,
+        [FromBody] CreateHolidayConfigurationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(
+            new UpdateHolidayConfigurationCommand(holidayConfigurationId, request.HolidayDate, request.HolidayName, request.IsRecurringAnnually, request.IsActive),
+            cancellationToken);
+
+        return Success(response, "Holiday updated successfully.");
+    }
+
+    [HttpDelete("holidays/{holidayConfigurationId:long}")]
+    [Authorize(Policy = PermissionNames.ConfigurationManage)]
+    public async Task<ActionResult<ApiResponse<HolidayConfigurationResponse>>> DeleteHolidayAsync(
+        [FromRoute] long holidayConfigurationId,
+        CancellationToken cancellationToken)
+    {
+        var response = await _sender.Send(new DeleteHolidayConfigurationCommand(holidayConfigurationId), cancellationToken);
+
+        return Success(response, "Holiday removed successfully.");
     }
 }

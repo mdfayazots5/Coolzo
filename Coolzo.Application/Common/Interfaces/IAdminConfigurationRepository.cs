@@ -27,6 +27,10 @@ public interface IAdminConfigurationRepository
 
     Task<HolidayConfiguration?> GetHolidayByDateAsync(DateOnly holidayDate, long? excludedId, CancellationToken cancellationToken);
 
+    Task<HolidayConfiguration?> GetHolidayByIdAsync(long holidayConfigurationId, CancellationToken cancellationToken);
+
+    Task<HolidayConfiguration?> GetRemovedHolidayByDateAsync(DateOnly holidayDate, CancellationToken cancellationToken);
+
     Task<IReadOnlyCollection<HolidayConfiguration>> SearchHolidaysAsync(int? year, bool? isActive, CancellationToken cancellationToken);
 
     Task AddDynamicMasterRecordAsync(DynamicMasterRecord dynamicMasterRecord, CancellationToken cancellationToken);

@@ -103,22 +103,22 @@ public sealed class OfficeViewsController : ApiControllerBase
             .OrderByDescending(item => item.PaymentDateUtc)
             .Take(MaxRows)
             .ToListAsync(cancellationToken);
-        var response = payments.Select(item => new OfficePaymentResponse(
-            item.PaymentTransactionId.ToString(),
-            item.PaymentTransactionId.ToString(),
-            item.InvoiceHeaderId.ToString(),
-            item.InvoiceHeader?.InvoiceNumber ?? string.Empty,
-            item.InvoiceHeader?.CustomerId.ToString() ?? string.Empty,
-            item.InvoiceHeader?.Customer?.CustomerName ?? string.Empty,
-            item.PaidAmount,
-            item.PaymentMethod == PaymentMethod.Cash ? "cod" : "online",
-            "confirmed",
-            item.PaymentDateUtc,
-            item.GatewayTransactionId,
-            item.ReferenceNumber,
-            item.TransactionRemarks)).ToArray();
+        var response = payments.Select(ToPayment).ToArray();
 
         return Success((IReadOnlyCollection<OfficePaymentResponse>)response);
+    }
+
+    // GET payments/{id} is taken by the customer app's gateway status, so the record has its own route.
+    [Authorize(Policy = PermissionNames.PaymentRead)]
+    [HttpGet("payments/{id:long}/detail")]
+    public async Task<ActionResult<ApiResponse<OfficePaymentResponse>>> GetPaymentAsync(long id, CancellationToken cancellationToken)
+    {
+        var payment = await _dbContext.PaymentTransactions
+            .AsNoTracking()
+            .Include(item => item.InvoiceHeader).ThenInclude(item => item!.Customer)
+            .FirstOrDefaultAsync(item => item.PaymentTransactionId == id && !item.IsDeleted, cancellationToken);
+
+        return payment is null ? NotFound() : Success(ToPayment(payment));
     }
 
     [Authorize(Policy = PermissionNames.PaymentRead)]
@@ -193,6 +193,24 @@ public sealed class OfficeViewsController : ApiControllerBase
             Percent(renewed, ended.Length),
             contracts.Where(item => item.CurrentStatus != AmcSubscriptionStatus.Cancelled).Sum(item => item.PriceAmount),
             Percent(dueVisits.Count(item => item.CurrentStatus == AmcVisitStatus.Completed), dueVisits.Length)));
+    }
+
+    private static OfficePaymentResponse ToPayment(PaymentTransaction item)
+    {
+        return new OfficePaymentResponse(
+            item.PaymentTransactionId.ToString(),
+            item.PaymentTransactionId.ToString(),
+            item.InvoiceHeaderId.ToString(),
+            item.InvoiceHeader?.InvoiceNumber ?? string.Empty,
+            item.InvoiceHeader?.CustomerId.ToString() ?? string.Empty,
+            item.InvoiceHeader?.Customer?.CustomerName ?? string.Empty,
+            item.PaidAmount,
+            item.PaymentMethod == PaymentMethod.Cash ? "cod" : "online",
+            "confirmed",
+            item.PaymentDateUtc,
+            item.GatewayTransactionId,
+            item.ReferenceNumber,
+            item.TransactionRemarks);
     }
 
     private static int Percent(int part, int whole) => whole == 0 ? 0 : (int)Math.Round(part * 100m / whole);

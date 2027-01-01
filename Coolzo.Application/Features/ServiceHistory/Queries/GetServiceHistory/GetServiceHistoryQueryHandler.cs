@@ -1,4 +1,5 @@
 using Coolzo.Application.Common.Interfaces;
+using Coolzo.Domain.Enums;
 using Coolzo.Application.Features.Amc;
 using Coolzo.Contracts.Responses.ServiceHistory;
 using Coolzo.Domain.Entities;
@@ -6,6 +7,7 @@ using Coolzo.Shared.Constants;
 using Coolzo.Shared.Exceptions;
 using MediatR;
 using DomainBooking = Coolzo.Domain.Entities.Booking;
+using DomainJobCard = Coolzo.Domain.Entities.JobCard;
 
 namespace Coolzo.Application.Features.ServiceHistory.Queries.GetServiceHistory;
 
@@ -83,7 +85,7 @@ public sealed class GetServiceHistoryQueryHandler : IRequestHandler<GetServiceHi
                         booking.ServiceRequest?.ServiceRequestDateUtc ??
                         booking.BookingDateUtc,
                     string.IsNullOrWhiteSpace(jobCard.CompletionSummary)
-                        ? "Job execution completed for the service request."
+                        ? DescribeJobProgress(jobCard, booking.ServiceRequest?.CurrentStatus)
                         : jobCard.CompletionSummary,
                     null,
                     booking.BookingId,
@@ -176,6 +178,23 @@ public sealed class GetServiceHistoryQueryHandler : IRequestHandler<GetServiceHi
             .OrderByDescending(item => item.EventDateUtc)
             .ThenByDescending(item => item.ReferenceNumber)
             .ToArray();
+    }
+
+    private static string DescribeJobProgress(DomainJobCard jobCard, ServiceRequestStatus? status)
+    {
+        if (jobCard.WorkCompletedDateUtc.HasValue ||
+            status is ServiceRequestStatus.WorkCompletedPendingSubmission or ServiceRequestStatus.SubmittedForClosure)
+        {
+            return "Job execution completed for the service request.";
+        }
+
+        return status switch
+        {
+            ServiceRequestStatus.Cancelled => "The service request was cancelled before the work was completed.",
+            ServiceRequestStatus.WorkStarted or ServiceRequestStatus.WorkInProgress => "Work is in progress for the service request.",
+            ServiceRequestStatus.NoShow or ServiceRequestStatus.CustomerAbsent => "The visit did not take place.",
+            _ => "Job card opened. The work is not completed."
+        };
     }
 
     private static string ResolveServiceName(DomainBooking booking)

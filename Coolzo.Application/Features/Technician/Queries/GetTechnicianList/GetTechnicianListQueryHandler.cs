@@ -1,4 +1,5 @@
 using Coolzo.Application.Common.Interfaces;
+using Coolzo.Domain.Rules;
 using Coolzo.Contracts.Responses.Operations;
 using MediatR;
 
@@ -27,7 +28,7 @@ public sealed class GetTechnicianListQueryHandler : IRequestHandler<GetTechnicia
                 technician.BaseZone?.ZoneName,
                 technician.IsActive,
                 technician.MaxDailyAssignments,
-                technician.ServiceRequestAssignments.Count(assignment => assignment.IsActiveAssignment && !assignment.IsDeleted)))
+                technician.ServiceRequestAssignments.Count(ServiceRequestAssignmentRule.IsHoldingTechnician)))
             .ToArray();
     }
 }

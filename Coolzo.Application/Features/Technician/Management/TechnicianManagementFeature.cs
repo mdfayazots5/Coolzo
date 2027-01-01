@@ -1,4 +1,5 @@
 using Coolzo.Application.Common.Interfaces;
+using Coolzo.Domain.Rules;
 using Coolzo.Application.Common.Models;
 using Coolzo.Application.Common.Services;
 using Coolzo.Contracts.Requests.Technician;
@@ -1030,12 +1031,12 @@ internal static class TechnicianManagementSupport
             .ThenByDescending(entity => entity.TechnicianPerformanceSummaryId)
             .FirstOrDefault();
         var activeAssignment = technician.ServiceRequestAssignments
-            .Where(entity => entity.IsActiveAssignment && !entity.IsDeleted)
+            .Where(ServiceRequestAssignmentRule.IsHoldingTechnician)
             .OrderByDescending(entity => entity.AssignedDateUtc)
             .FirstOrDefault();
         var assignedZones = ResolveZoneNames(technician);
         var todayAssignments = technician.ServiceRequestAssignments.Count(
-            entity => !entity.IsDeleted &&
+            entity => ServiceRequestAssignmentRule.IsBookedWork(entity) &&
                 DateOnly.FromDateTime(entity.AssignedDateUtc) == today);
         var availabilityStatus = ResolveAvailabilityStatus(technician, today);
 
@@ -1100,7 +1101,7 @@ internal static class TechnicianManagementSupport
         DateOnly today)
     {
         var activeAssignment = technician.ServiceRequestAssignments
-            .Where(entity => entity.IsActiveAssignment && !entity.IsDeleted)
+            .Where(ServiceRequestAssignmentRule.IsHoldingTechnician)
             .OrderByDescending(entity => entity.AssignedDateUtc)
             .FirstOrDefault();
 
@@ -1270,7 +1271,7 @@ internal static class TechnicianManagementSupport
             return "on-leave";
         }
 
-        if (technician.ServiceRequestAssignments.Any(entity => entity.IsActiveAssignment && !entity.IsDeleted))
+        if (technician.ServiceRequestAssignments.Any(ServiceRequestAssignmentRule.IsHoldingTechnician))
         {
             return "on-job";
         }
@@ -1311,7 +1312,7 @@ internal static class TechnicianManagementSupport
         }
 
         var todayAssignments = technician.ServiceRequestAssignments.Count(
-            entity => !entity.IsDeleted &&
+            entity => ServiceRequestAssignmentRule.IsBookedWork(entity) &&
                 DateOnly.FromDateTime(entity.AssignedDateUtc) == today);
         var remainingCapacity = Math.Max(technician.MaxDailyAssignments - todayAssignments, 0);
 

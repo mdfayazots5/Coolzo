@@ -1,4 +1,5 @@
 using Coolzo.Application.Common.Interfaces;
+using Coolzo.Domain.Rules;
 using Coolzo.Application.Common.Models;
 using Coolzo.Domain.Entities;
 using Coolzo.Domain.Enums;
@@ -38,6 +39,7 @@ public sealed class TechnicianRepository : ITechnicianRepository
             .AsNoTracking()
             .Include(entity => entity.BaseZone)
             .Include(entity => entity.ServiceRequestAssignments)
+                .ThenInclude(assignment => assignment.ServiceRequest)
             .Where(entity => !entity.IsDeleted);
 
         if (activeOnly)
@@ -231,6 +233,7 @@ public sealed class TechnicianRepository : ITechnicianRepository
                         assignment.ServiceRequestId != serviceRequestId &&
                         assignment.ServiceRequest != null &&
                         !assignment.ServiceRequest.IsDeleted &&
+                        assignment.ServiceRequest.CurrentStatus != ServiceRequestStatus.Cancelled &&
                         assignment.ServiceRequest.Booking != null &&
                         assignment.ServiceRequest.Booking.SlotAvailability != null &&
                         assignment.ServiceRequest.Booking.SlotAvailability.SlotDate == serviceRequestInfo.SlotDate),
@@ -525,7 +528,7 @@ public sealed class TechnicianRepository : ITechnicianRepository
             return "on-leave";
         }
 
-        if (technician.ServiceRequestAssignments.Any(entity => entity.IsActiveAssignment && !entity.IsDeleted))
+        if (technician.ServiceRequestAssignments.Any(ServiceRequestAssignmentRule.IsHoldingTechnician))
         {
             return "on-job";
         }
